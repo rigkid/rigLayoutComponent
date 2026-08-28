@@ -11,7 +11,7 @@ namespace rigkit {
 namespace ecs {
 
 /**
- * @brief Master page marker â€” data only. Speaks `rig.layout.master`.
+ * @brief Master page marker - data only. Speaks `rig.layout.master`.
  */
 struct CLayoutMaster {
 	int side = 2; ///< 0 = left, 1 = right, 2 = single
@@ -23,7 +23,7 @@ struct CLayoutMaster {
 };
 
 /**
- * @brief Applied master on a document page â€” data only. Speaks `rig.layout.applied_master`.
+ * @brief Applied master on a document page - data only. Speaks `rig.layout.applied_master`.
  */
 struct CLayoutAppliedMaster {
 	entt::entity master{entt::null};
@@ -34,7 +34,7 @@ struct CLayoutAppliedMaster {
 };
 
 /**
- * @brief Facing-pages preference â€” data only. Speaks `rig.layout.facing`.
+ * @brief Facing-pages preference - data only. Speaks `rig.layout.facing`.
  */
 struct CLayoutFacing {
 	bool enabled = true;
@@ -48,7 +48,7 @@ struct CLayoutFacing {
 };
 
 /**
- * @brief Visual map for a story paragraph style â€” data only. Speaks `rig.layout.paragraph_style`.
+ * @brief Visual map for a story paragraph style - data only. Speaks `rig.layout.paragraph_style`.
  */
 struct CLayoutParagraphStyle {
 	std::string name;
@@ -78,7 +78,7 @@ struct CLayoutParagraphStyle {
 };
 
 /**
- * @brief Visual map for a story character style â€” data only. Speaks `rig.layout.character_style`.
+ * @brief Visual map for a story character style - data only. Speaks `rig.layout.character_style`.
  */
 struct CLayoutCharacterStyle {
 	std::string name;
@@ -101,7 +101,7 @@ struct CLayoutCharacterStyle {
 };
 
 /**
- * @brief Frame chain for a story â€” data only. Speaks `rig.layout.frame_chain`.
+ * @brief Frame chain for a story - data only. Speaks `rig.layout.frame_chain`.
  */
 struct CLayoutFrameChain {
 	entt::entity story{entt::null};

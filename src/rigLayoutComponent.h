@@ -5,7 +5,7 @@
 namespace rigkit {
 
 /**
- * @brief Layout data pack â€” master / facing / visual styles / frame chain.
+ * @brief Layout data pack - master / facing / visual styles / frame chain.
  */
 class rigLayoutComponent : public IPack {
   public:

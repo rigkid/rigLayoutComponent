@@ -31,9 +31,15 @@ void rigLayoutComponent::setup() {
 	ecs->registerComponent<ecs::CLayoutMaster>("LayoutMaster", true);
 	ecs->registerComponent<ecs::CLayoutAppliedMaster>("LayoutAppliedMaster", true);
 	ecs->registerComponent<ecs::CLayoutFacing>("LayoutFacing", true);
+	ecs->registerComponent<ecs::CDocumentLayer>("DocumentLayer", true);
+	ecs->registerComponent<ecs::CLayerRef>("LayerRef", true);
+	ecs->registerComponent<ecs::CLayoutGrid>("LayoutGrid", true);
+	ecs->registerComponent<ecs::CLayoutSection>("LayoutSection", true);
+	ecs->registerComponent<ecs::CTextFrame>("TextFrame", true);
 	ecs->registerComponent<ecs::CLayoutParagraphStyle>("LayoutParagraphStyle", true);
 	ecs->registerComponent<ecs::CLayoutCharacterStyle>("LayoutCharacterStyle", true);
 	ecs->registerComponent<ecs::CLayoutFrameChain>("LayoutFrameChain", true);
+	ecs->registerComponent<ecs::CLayoutTableStyle>("LayoutTableStyle", true);
 
 	if (auto* doc = getPack<rigProject>("rigProject")) {
 		layout::registerSerializers(doc->serializer().registry());

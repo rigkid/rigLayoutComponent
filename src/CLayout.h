@@ -48,6 +48,110 @@ struct CLayoutFacing {
 };
 
 /**
+ * @brief Named document layer - data only. Speaks `rig.layout.layer`.
+ * @details InDesign-style: one stack for the whole document. Page items
+ * point here via `CLayerRef`. Per-item `CLayer` remains the z-order /
+ * visibility chrome inside a layer.
+ */
+struct CDocumentLayer {
+	std::string name = "Layer 1";
+	bool visible = true;
+	bool locked = false;
+	int order = 0;
+	float colorR = 0.35f;
+	float colorG = 0.55f;
+	float colorB = 0.85f;
+	float colorA = 1.0f;
+
+	std::vector<sProp> GetProperties() {
+		return {{0, "Name", EPT_STRING, &name},
+				{1, "Visible", EPT_BOOL, &visible},
+				{2, "Locked", EPT_BOOL, &locked},
+				{3, "Order", EPT_INT, &order},
+				{4, "Color R", EPT_FLOAT, &colorR},
+				{5, "Color G", EPT_FLOAT, &colorG},
+				{6, "Color B", EPT_FLOAT, &colorB},
+				{7, "Color A", EPT_FLOAT, &colorA}};
+	}
+};
+
+/**
+ * @brief Membership of a page item in a document layer. Speaks `rig.layout.layer_ref`.
+ */
+struct CLayerRef {
+	entt::entity layer{entt::null};
+
+	std::vector<sProp> GetProperties() {
+		return {};
+	}
+};
+
+/**
+ * @brief Document (or master) grid - data only. Speaks `rig.layout.grid`.
+ */
+struct CLayoutGrid {
+	bool baselineEnabled = true;
+	float baselineStart = 0.f;
+	float baselineIncrement = 13.f;
+	float baselineViewThreshold = 0.5f;
+	int columns = 1;
+	float gutter = 12.f;
+
+	std::vector<sProp> GetProperties() {
+		return {{0, "Baseline", EPT_BOOL, &baselineEnabled},
+				{1, "Baseline Start", EPT_FLOAT, &baselineStart},
+				{2, "Baseline Increment", EPT_FLOAT, &baselineIncrement},
+				{3, "View Threshold", EPT_FLOAT, &baselineViewThreshold},
+				{4, "Columns", EPT_INT, &columns},
+				{5, "Gutter", EPT_FLOAT, &gutter}};
+	}
+};
+
+/**
+ * @brief Section start on a document page. Speaks `rig.layout.section`.
+ */
+struct CLayoutSection {
+	std::string name;
+	int numberingStyle = 0; ///< 0 arabic, 1 roman, 2 Roman, 3 alpha, 4 Alpha
+	int startAt = 1;
+	std::string prefix;
+
+	std::vector<sProp> GetProperties() {
+		static const char* const kStyle[] = {"1, 2, 3", "i, ii, iii", "I, II, III", "a, b, c",
+											 "A, B, C"};
+		return {{0, "Name", EPT_STRING, &name},
+				{1, "Numbering", EPT_ENUM, &numberingStyle, kStyle, 5},
+				{2, "Start At", EPT_INT, &startAt},
+				{3, "Prefix", EPT_STRING, &prefix}};
+	}
+};
+
+/**
+ * @brief Text-frame options on a `CRectangle`. Speaks `rig.layout.text_frame`.
+ */
+struct CTextFrame {
+	float insetTop = 0.f;
+	float insetRight = 0.f;
+	float insetBottom = 0.f;
+	float insetLeft = 0.f;
+	int columns = 1;
+	float gutter = 12.f;
+	int verticalAlign = 0; ///< 0 top, 1 center, 2 bottom
+	bool overset = false;
+
+	std::vector<sProp> GetProperties() {
+		static const char* const kVAlign[] = {"Top", "Center", "Bottom"};
+		return {{0, "Inset Top", EPT_FLOAT, &insetTop},
+				{1, "Inset Right", EPT_FLOAT, &insetRight},
+				{2, "Inset Bottom", EPT_FLOAT, &insetBottom},
+				{3, "Inset Left", EPT_FLOAT, &insetLeft},
+				{4, "Columns", EPT_INT, &columns},
+				{5, "Gutter", EPT_FLOAT, &gutter},
+				{6, "Vertical Align", EPT_ENUM, &verticalAlign, kVAlign, 3}};
+	}
+};
+
+/**
  * @brief Visual map for a story paragraph style - data only. Speaks `rig.layout.paragraph_style`.
  */
 struct CLayoutParagraphStyle {
@@ -61,6 +165,16 @@ struct CLayoutParagraphStyle {
 	float spaceBefore = 0.f;
 	float spaceAfter = 6.f;
 	float firstLineIndent = 0.f;
+	float leftIndent = 0.f;
+	float rightIndent = 0.f;
+	float tracking = 0.f; ///< thousandths of an em
+	float wordSpacingMin = 80.f;
+	float wordSpacingDesired = 100.f;
+	float wordSpacingMax = 133.f;
+	float letterSpacingMin = 0.f;
+	float letterSpacingMax = 0.f;
+	int lastLineAlignment = 0; ///< 0 left, 1 center, 2 right, 3 justify
+	bool alignToBaselineGrid = false;
 	entt::entity paint{entt::null};
 	glm::vec4 rgba{0.f, 0.f, 0.f, 1.f}; ///< host convenience when paint absent
 
@@ -73,7 +187,14 @@ struct CLayoutParagraphStyle {
 				{4, "Space Before", EPT_FLOAT, &spaceBefore},
 				{5, "Space After", EPT_FLOAT, &spaceAfter},
 				{6, "First Indent", EPT_FLOAT, &firstLineIndent},
-				{7, "Color", EPT_COLOR, &rgba.x}};
+				{7, "Left Indent", EPT_FLOAT, &leftIndent},
+				{8, "Right Indent", EPT_FLOAT, &rightIndent},
+				{9, "Tracking", EPT_FLOAT, &tracking},
+				{10, "Word Space Min", EPT_FLOAT, &wordSpacingMin},
+				{11, "Word Space Desired", EPT_FLOAT, &wordSpacingDesired},
+				{12, "Word Space Max", EPT_FLOAT, &wordSpacingMax},
+				{13, "Align to Baseline", EPT_BOOL, &alignToBaselineGrid},
+				{14, "Color", EPT_COLOR, &rgba.x}};
 	}
 };
 
@@ -90,13 +211,23 @@ struct CLayoutCharacterStyle {
 	glm::vec4 rgba{0.f, 0.f, 0.f, 1.f};
 	bool italic = false;
 	bool bold = false;
+	float tracking = 0.f;
+	int kerningMode = 1; ///< 0 off, 1 metrics
+	float baselineShift = 0.f;
+	int caseOption = 0; ///< 0 none, 1 upper, 2 lower, 3 small caps
 
 	std::vector<sProp> GetProperties() {
+		static const char* const kKern[] = {"Off", "Metrics"};
+		static const char* const kCase[] = {"None", "Uppercase", "Lowercase", "Small Caps"};
 		return {{0, "Name", EPT_STRING, &name},
 				{1, "Font Size", EPT_FLOAT, &fontSize},
 				{2, "Italic", EPT_BOOL, &italic},
 				{3, "Bold", EPT_BOOL, &bold},
-				{4, "Color", EPT_COLOR, &rgba.x}};
+				{4, "Tracking", EPT_FLOAT, &tracking},
+				{5, "Kerning", EPT_ENUM, &kerningMode, kKern, 2},
+				{6, "Baseline Shift", EPT_FLOAT, &baselineShift},
+				{7, "Case", EPT_ENUM, &caseOption, kCase, 4},
+				{8, "Color", EPT_COLOR, &rgba.x}};
 	}
 };
 
@@ -107,9 +238,31 @@ struct CLayoutFrameChain {
 	entt::entity story{entt::null};
 	std::vector<entt::entity> frames;
 	entt::entity master{entt::null};
+	bool overset = false;
 
 	std::vector<sProp> GetProperties() {
-		return {};
+		return {{0, "Overset", EPT_BOOL, &overset}};
+	}
+};
+
+/**
+ * @brief Table chrome - data only. Speaks `rig.layout.table_style`.
+ */
+struct CLayoutTableStyle {
+	std::string name;
+	float borderStroke = 0.5f;
+	glm::vec4 borderColor{0.25f, 0.25f, 0.28f, 1.f};
+	glm::vec4 headerFill{0.90f, 0.90f, 0.92f, 1.f};
+	glm::vec4 rowStripeFill{0.96f, 0.96f, 0.97f, 1.f};
+	float cellInset = 4.f;
+
+	std::vector<sProp> GetProperties() {
+		return {{0, "Name", EPT_STRING, &name},
+				{1, "Border Stroke", EPT_FLOAT, &borderStroke},
+				{2, "Border", EPT_COLOR, &borderColor.x},
+				{3, "Header Fill", EPT_COLOR, &headerFill.x},
+				{4, "Stripe Fill", EPT_COLOR, &rowStripeFill.x},
+				{5, "Cell Inset", EPT_FLOAT, &cellInset}};
 	}
 };
 

@@ -5,6 +5,7 @@
 #include "EntityIdRemap.h"
 #include "ProjectJson.h"
 
+#include <glm/glm.hpp>
 #include <vector>
 
 namespace rigkit {
@@ -135,6 +136,39 @@ bool serializeParagraphStyle(entt::registry& reg, entt::entity e, ordered_json& 
 	j["spaceBefore"] = s.spaceBefore;
 	j["spaceAfter"] = s.spaceAfter;
 	j["firstLineIndent"] = s.firstLineIndent;
+	if (s.leftIndent != 0.f) {
+		j["leftIndent"] = s.leftIndent;
+	}
+	if (s.rightIndent != 0.f) {
+		j["rightIndent"] = s.rightIndent;
+	}
+	if (s.tracking != 0.f) {
+		j["tracking"] = s.tracking;
+	}
+	if (s.wordSpacingMin != 80.f) {
+		j["wordSpacingMin"] = s.wordSpacingMin;
+	}
+	if (s.wordSpacingDesired != 100.f) {
+		j["wordSpacingDesired"] = s.wordSpacingDesired;
+	}
+	if (s.wordSpacingMax != 133.f) {
+		j["wordSpacingMax"] = s.wordSpacingMax;
+	}
+	if (s.letterSpacingMin != 0.f) {
+		j["letterSpacingMin"] = s.letterSpacingMin;
+	}
+	if (s.letterSpacingMax != 0.f) {
+		j["letterSpacingMax"] = s.letterSpacingMax;
+	}
+	if (s.lastLineAlignment != 0) {
+		static const char* const kAlign[] = {"left", "center", "right", "justify"};
+		if (s.lastLineAlignment >= 0 && s.lastLineAlignment < 4) {
+			j["lastLineAlignment"] = kAlign[s.lastLineAlignment];
+		}
+	}
+	if (s.alignToBaselineGrid) {
+		j["alignToBaselineGrid"] = true;
+	}
 	return true;
 }
 
@@ -157,6 +191,25 @@ bool deserializeParagraphStyle(entt::registry& reg, entt::entity e, const ordere
 	s.spaceBefore = j.value("spaceBefore", s.spaceBefore);
 	s.spaceAfter = j.value("spaceAfter", s.spaceAfter);
 	s.firstLineIndent = j.value("firstLineIndent", s.firstLineIndent);
+	s.leftIndent = j.value("leftIndent", s.leftIndent);
+	s.rightIndent = j.value("rightIndent", s.rightIndent);
+	s.tracking = j.value("tracking", s.tracking);
+	s.wordSpacingMin = j.value("wordSpacingMin", s.wordSpacingMin);
+	s.wordSpacingDesired = j.value("wordSpacingDesired", s.wordSpacingDesired);
+	s.wordSpacingMax = j.value("wordSpacingMax", s.wordSpacingMax);
+	s.letterSpacingMin = j.value("letterSpacingMin", s.letterSpacingMin);
+	s.letterSpacingMax = j.value("letterSpacingMax", s.letterSpacingMax);
+	s.alignToBaselineGrid = j.value("alignToBaselineGrid", s.alignToBaselineGrid);
+	const std::string last = j.value("lastLineAlignment", std::string("left"));
+	if (last == "center") {
+		s.lastLineAlignment = 1;
+	} else if (last == "right") {
+		s.lastLineAlignment = 2;
+	} else if (last == "justify") {
+		s.lastLineAlignment = 3;
+	} else {
+		s.lastLineAlignment = 0;
+	}
 	const std::string a = j.value("alignment", std::string("left"));
 	if (a == "center") {
 		s.alignment = 1;
@@ -189,6 +242,21 @@ bool serializeCharacterStyle(entt::registry& reg, entt::entity e, ordered_json& 
 	if (s.bold) {
 		j["bold"] = true;
 	}
+	if (s.tracking != 0.f) {
+		j["tracking"] = s.tracking;
+	}
+	if (s.kerningMode != 1) {
+		j["kerningMode"] = (s.kerningMode == 0) ? "off" : "metrics";
+	}
+	if (s.baselineShift != 0.f) {
+		j["baselineShift"] = s.baselineShift;
+	}
+	if (s.caseOption != 0) {
+		static const char* const kCase[] = {"none", "upper", "lower", "smallCaps"};
+		if (s.caseOption >= 0 && s.caseOption < 4) {
+			j["case"] = kCase[s.caseOption];
+		}
+	}
 	return true;
 }
 
@@ -209,6 +277,20 @@ bool deserializeCharacterStyle(entt::registry& reg, entt::entity e, const ordere
 	s.fontSize = j.value("fontSize", s.fontSize);
 	s.italic = j.value("italic", false);
 	s.bold = j.value("bold", false);
+	s.tracking = j.value("tracking", s.tracking);
+	s.baselineShift = j.value("baselineShift", s.baselineShift);
+	const std::string kern = j.value("kerningMode", std::string("metrics"));
+	s.kerningMode = (kern == "off") ? 0 : 1;
+	const std::string cs = j.value("case", std::string("none"));
+	if (cs == "upper") {
+		s.caseOption = 1;
+	} else if (cs == "lower") {
+		s.caseOption = 2;
+	} else if (cs == "smallCaps") {
+		s.caseOption = 3;
+	} else {
+		s.caseOption = 0;
+	}
 	reg.emplace_or_replace<ecs::CLayoutCharacterStyle>(e, std::move(s));
 	return true;
 }
@@ -226,6 +308,9 @@ bool serializeFrameChain(entt::registry& reg, entt::entity e, ordered_json& j) {
 	}
 	if (!frames.empty()) {
 		j["frames"] = std::move(frames);
+	}
+	if (c.overset) {
+		j["overset"] = true;
 	}
 	return true;
 }
@@ -247,7 +332,215 @@ bool deserializeFrameChain(entt::registry& reg, entt::entity e, const ordered_js
 			++i;
 		}
 	}
+	c.overset = j.value("overset", false);
 	reg.emplace_or_replace<ecs::CLayoutFrameChain>(e, std::move(c));
+	return true;
+}
+
+bool serializeDocumentLayer(entt::registry& reg, entt::entity e, ordered_json& j) {
+	if (!reg.all_of<ecs::CDocumentLayer>(e)) {
+		return false;
+	}
+	const auto& l = reg.get<ecs::CDocumentLayer>(e);
+	j["name"] = l.name;
+	j["visible"] = l.visible;
+	j["locked"] = l.locked;
+	j["order"] = l.order;
+	j["rgba"] = ordered_json::array({l.colorR, l.colorG, l.colorB, l.colorA});
+	return true;
+}
+
+bool deserializeDocumentLayer(entt::registry& reg, entt::entity e, const ordered_json& j) {
+	ecs::CDocumentLayer l;
+	if (reg.all_of<ecs::CDocumentLayer>(e)) {
+		l = reg.get<ecs::CDocumentLayer>(e);
+	}
+	l.name = j.value("name", l.name);
+	l.visible = j.value("visible", l.visible);
+	l.locked = j.value("locked", l.locked);
+	l.order = j.value("order", l.order);
+	if (j.contains("rgba") && j["rgba"].is_array() && j["rgba"].size() >= 3) {
+		l.colorR = j["rgba"][0].get<float>();
+		l.colorG = j["rgba"][1].get<float>();
+		l.colorB = j["rgba"][2].get<float>();
+		if (j["rgba"].size() >= 4) {
+			l.colorA = j["rgba"][3].get<float>();
+		}
+	}
+	reg.emplace_or_replace<ecs::CDocumentLayer>(e, std::move(l));
+	return true;
+}
+
+bool serializeLayerRef(entt::registry& reg, entt::entity e, ordered_json& j) {
+	if (!reg.all_of<ecs::CLayerRef>(e)) {
+		return false;
+	}
+	writeEntity(j, "layer", reg.get<ecs::CLayerRef>(e).layer);
+	return true;
+}
+
+bool deserializeLayerRef(entt::registry& reg, entt::entity e, const ordered_json& j) {
+	ecs::CLayerRef r;
+	if (j.contains("layer") && j["layer"].is_string()) {
+		r.layer = parseEntityRef(e, "layer", j["layer"].get<std::string>());
+	}
+	reg.emplace_or_replace<ecs::CLayerRef>(e, r);
+	return true;
+}
+
+bool serializeGrid(entt::registry& reg, entt::entity e, ordered_json& j) {
+	if (!reg.all_of<ecs::CLayoutGrid>(e)) {
+		return false;
+	}
+	const auto& g = reg.get<ecs::CLayoutGrid>(e);
+	j["baselineEnabled"] = g.baselineEnabled;
+	j["baselineStart"] = g.baselineStart;
+	j["baselineIncrement"] = g.baselineIncrement;
+	j["baselineViewThreshold"] = g.baselineViewThreshold;
+	j["columns"] = g.columns;
+	j["gutter"] = g.gutter;
+	return true;
+}
+
+bool deserializeGrid(entt::registry& reg, entt::entity e, const ordered_json& j) {
+	ecs::CLayoutGrid g;
+	g.baselineEnabled = j.value("baselineEnabled", g.baselineEnabled);
+	g.baselineStart = j.value("baselineStart", g.baselineStart);
+	g.baselineIncrement = j.value("baselineIncrement", g.baselineIncrement);
+	g.baselineViewThreshold = j.value("baselineViewThreshold", g.baselineViewThreshold);
+	g.columns = j.value("columns", g.columns);
+	g.gutter = j.value("gutter", g.gutter);
+	reg.emplace_or_replace<ecs::CLayoutGrid>(e, g);
+	return true;
+}
+
+bool serializeSection(entt::registry& reg, entt::entity e, ordered_json& j) {
+	if (!reg.all_of<ecs::CLayoutSection>(e)) {
+		return false;
+	}
+	const auto& s = reg.get<ecs::CLayoutSection>(e);
+	if (!s.name.empty()) {
+		j["name"] = s.name;
+	}
+	static const char* const kStyle[] = {"arabic", "roman", "Roman", "alpha", "Alpha"};
+	if (s.numberingStyle >= 0 && s.numberingStyle < 5) {
+		j["numberingStyle"] = kStyle[s.numberingStyle];
+	}
+	j["startAt"] = s.startAt;
+	if (!s.prefix.empty()) {
+		j["prefix"] = s.prefix;
+	}
+	return true;
+}
+
+bool deserializeSection(entt::registry& reg, entt::entity e, const ordered_json& j) {
+	ecs::CLayoutSection s;
+	s.name = j.value("name", s.name);
+	s.startAt = j.value("startAt", s.startAt);
+	s.prefix = j.value("prefix", s.prefix);
+	const std::string ns = j.value("numberingStyle", std::string("arabic"));
+	if (ns == "roman") {
+		s.numberingStyle = 1;
+	} else if (ns == "Roman") {
+		s.numberingStyle = 2;
+	} else if (ns == "alpha") {
+		s.numberingStyle = 3;
+	} else if (ns == "Alpha") {
+		s.numberingStyle = 4;
+	} else {
+		s.numberingStyle = 0;
+	}
+	reg.emplace_or_replace<ecs::CLayoutSection>(e, std::move(s));
+	return true;
+}
+
+bool serializeTextFrame(entt::registry& reg, entt::entity e, ordered_json& j) {
+	if (!reg.all_of<ecs::CTextFrame>(e)) {
+		return false;
+	}
+	const auto& f = reg.get<ecs::CTextFrame>(e);
+	j["insetTop"] = f.insetTop;
+	j["insetRight"] = f.insetRight;
+	j["insetBottom"] = f.insetBottom;
+	j["insetLeft"] = f.insetLeft;
+	j["columns"] = f.columns;
+	j["gutter"] = f.gutter;
+	static const char* const kV[] = {"top", "center", "bottom"};
+	if (f.verticalAlign >= 0 && f.verticalAlign < 3) {
+		j["verticalAlign"] = kV[f.verticalAlign];
+	}
+	if (f.overset) {
+		j["overset"] = true;
+	}
+	return true;
+}
+
+bool deserializeTextFrame(entt::registry& reg, entt::entity e, const ordered_json& j) {
+	ecs::CTextFrame f;
+	f.insetTop = j.value("insetTop", f.insetTop);
+	f.insetRight = j.value("insetRight", f.insetRight);
+	f.insetBottom = j.value("insetBottom", f.insetBottom);
+	f.insetLeft = j.value("insetLeft", f.insetLeft);
+	f.columns = j.value("columns", f.columns);
+	f.gutter = j.value("gutter", f.gutter);
+	f.overset = j.value("overset", false);
+	const std::string v = j.value("verticalAlign", std::string("top"));
+	if (v == "center") {
+		f.verticalAlign = 1;
+	} else if (v == "bottom") {
+		f.verticalAlign = 2;
+	} else {
+		f.verticalAlign = 0;
+	}
+	reg.emplace_or_replace<ecs::CTextFrame>(e, f);
+	return true;
+}
+
+bool serializeTableStyle(entt::registry& reg, entt::entity e, ordered_json& j) {
+	if (!reg.all_of<ecs::CLayoutTableStyle>(e)) {
+		return false;
+	}
+	const auto& s = reg.get<ecs::CLayoutTableStyle>(e);
+	j["name"] = s.name;
+	j["borderStroke"] = s.borderStroke;
+	j["cellInset"] = s.cellInset;
+	j["borderColor"] = ordered_json::array({s.borderColor.r, s.borderColor.g, s.borderColor.b,
+											s.borderColor.a});
+	j["headerFill"] = ordered_json::array(
+		{s.headerFill.r, s.headerFill.g, s.headerFill.b, s.headerFill.a});
+	j["rowStripeFill"] = ordered_json::array(
+		{s.rowStripeFill.r, s.rowStripeFill.g, s.rowStripeFill.b, s.rowStripeFill.a});
+	return true;
+}
+
+bool deserializeTableStyle(entt::registry& reg, entt::entity e, const ordered_json& j) {
+	ecs::CLayoutTableStyle s;
+	s.name = j.value("name", s.name);
+	s.borderStroke = j.value("borderStroke", s.borderStroke);
+	s.cellInset = j.value("cellInset", s.cellInset);
+	auto readRgba = [](const ordered_json& arr, glm::vec4 fallback) {
+		if (!arr.is_array() || arr.size() < 3) {
+			return fallback;
+		}
+		glm::vec4 c = fallback;
+		c.r = arr[0].get<float>();
+		c.g = arr[1].get<float>();
+		c.b = arr[2].get<float>();
+		if (arr.size() >= 4) {
+			c.a = arr[3].get<float>();
+		}
+		return c;
+	};
+	if (j.contains("borderColor")) {
+		s.borderColor = readRgba(j["borderColor"], s.borderColor);
+	}
+	if (j.contains("headerFill")) {
+		s.headerFill = readRgba(j["headerFill"], s.headerFill);
+	}
+	if (j.contains("rowStripeFill")) {
+		s.rowStripeFill = readRgba(j["rowStripeFill"], s.rowStripeFill);
+	}
+	reg.emplace_or_replace<ecs::CLayoutTableStyle>(e, std::move(s));
 	return true;
 }
 
@@ -284,6 +577,9 @@ void remapViaEntityIdMap(entt::registry& reg, const EntityIdMap& idMap) {
 			mapOne(f);
 		}
 	}
+	for (auto entity : reg.view<ecs::CLayerRef>()) {
+		mapOne(reg.get<ecs::CLayerRef>(entity).layer);
+	}
 }
 
 } // namespace
@@ -305,6 +601,18 @@ void registerSerializers(project::ComponentSerializerRegistry& registry) {
 											  deserializeCharacterStyle);
 	addSerializer<ecs::CLayoutFrameChain>(registry, "LayoutFrameChain", "rig.layout.frame_chain",
 										  serializeFrameChain, deserializeFrameChain);
+	addSerializer<ecs::CDocumentLayer>(registry, "DocumentLayer", "rig.layout.layer",
+									   serializeDocumentLayer, deserializeDocumentLayer);
+	addSerializer<ecs::CLayerRef>(registry, "LayerRef", "rig.layout.layer_ref", serializeLayerRef,
+								  deserializeLayerRef, remapViaEntityIdMap);
+	addSerializer<ecs::CLayoutGrid>(registry, "LayoutGrid", "rig.layout.grid", serializeGrid,
+									deserializeGrid);
+	addSerializer<ecs::CLayoutSection>(registry, "LayoutSection", "rig.layout.section",
+									   serializeSection, deserializeSection);
+	addSerializer<ecs::CTextFrame>(registry, "TextFrame", "rig.layout.text_frame",
+								   serializeTextFrame, deserializeTextFrame);
+	addSerializer<ecs::CLayoutTableStyle>(registry, "LayoutTableStyle", "rig.layout.table_style",
+										  serializeTableStyle, deserializeTableStyle);
 }
 
 void resolveContractRefs(entt::registry& reg,
@@ -355,6 +663,8 @@ void resolveContractRefs(entt::registry& reg,
 			if (ref.index < frames.size()) {
 				frames[ref.index] = target;
 			}
+		} else if (ref.field == "layer" && reg.all_of<ecs::CLayerRef>(ref.owner)) {
+			reg.get<ecs::CLayerRef>(ref.owner).layer = target;
 		}
 	}
 	clearPending();

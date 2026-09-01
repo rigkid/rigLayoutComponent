@@ -2,13 +2,18 @@
 
 /**
  * @file
- * @brief Document-wide layer helpers shared by compose and Relayout.
+ * @brief Document-wide and page-item layer helpers for compose and editors.
  */
 
 #include "CLayer.h"
 #include "CLayout.h"
+#include "CLine.h"
+#include "CRectangle.h"
 #include "CRelationship.h"
+#include "CText.h"
+#include "CTransform.h"
 #include "ecs/MEcs.h"
+#include "ecs/components/CGuide.h"
 
 #include <algorithm>
 #include <string>
@@ -164,6 +169,134 @@ inline void assignDocumentLayer(MEcs& ecs, entt::entity e, entt::entity layer) {
 	} else {
 		ecs.addComponent(e, ecs::CLayerRef{layer});
 	}
+}
+
+inline bool onPage(MEcs& ecs, entt::entity e, entt::entity page) {
+	return ecs.hasComponent<ecs::CRelationship>(e) &&
+		   ecs.getComponent<ecs::CRelationship>(e).parent == page;
+}
+
+inline bool isPageLayerItem(MEcs& ecs, entt::entity e) {
+	return ecs.hasComponent<ecs::CRectangle>(e) ||
+		   (ecs.hasComponent<ecs::CText>(e) && ecs.hasComponent<ecs::CTransform>(e)) ||
+		   ecs.hasComponent<ecs::CLine>(e) || ecs.hasComponent<ecs::CGuide>(e);
+}
+
+inline bool layerVisible(MEcs& ecs, entt::entity e) {
+	if (!documentLayerVisible(ecs, e)) {
+		return false;
+	}
+	if (!ecs.hasComponent<ecs::CLayer>(e)) {
+		return true;
+	}
+	return ecs.getComponent<ecs::CLayer>(e).visible;
+}
+
+inline bool layerLocked(MEcs& ecs, entt::entity e) {
+	if (documentLayerLocked(ecs, e)) {
+		return true;
+	}
+	if (!ecs.hasComponent<ecs::CLayer>(e)) {
+		return false;
+	}
+	return ecs.getComponent<ecs::CLayer>(e).locked;
+}
+
+inline int layerOrder(MEcs& ecs, entt::entity e) {
+	if (!ecs.hasComponent<ecs::CLayer>(e)) {
+		return 0;
+	}
+	return ecs.getComponent<ecs::CLayer>(e).order;
+}
+
+inline int nextPageLayerOrder(MEcs& ecs, entt::entity page) {
+	int maxOrder = -1;
+	for (auto e : ecs.view<ecs::CRelationship>()) {
+		if (!onPage(ecs, e, page) || !ecs.hasComponent<ecs::CLayer>(e)) {
+			continue;
+		}
+		maxOrder = std::max(maxOrder, ecs.getComponent<ecs::CLayer>(e).order);
+	}
+	return maxOrder + 1;
+}
+
+inline void attachItemToPageLayer(MEcs& ecs, entt::entity e, entt::entity page,
+								  entt::entity documentLayer) {
+	ensureDocumentLayers(ecs);
+	if (!ecs.hasComponent<ecs::CLayer>(e)) {
+		ecs::CLayer layer;
+		layer.order = nextPageLayerOrder(ecs, page);
+		ecs.addComponent(e, layer);
+	}
+	assignDocumentLayer(ecs, e, documentLayer);
+}
+
+inline void ensurePageLayers(MEcs& ecs, entt::entity page, entt::entity documentLayer) {
+	ensureDocumentLayers(ecs);
+	if (documentLayer == entt::null) {
+		documentLayer = defaultUserLayer(ecs);
+	}
+	auto consider = [&](entt::entity e) {
+		if (onPage(ecs, e, page) && isPageLayerItem(ecs, e)) {
+			attachItemToPageLayer(ecs, e, page, documentLayer);
+		}
+	};
+	for (auto e : ecs.view<ecs::CGuide>()) {
+		consider(e);
+	}
+	for (auto e : ecs.view<ecs::CLine>()) {
+		consider(e);
+	}
+	for (auto e : ecs.view<ecs::CRectangle>()) {
+		consider(e);
+	}
+	for (auto e : ecs.view<ecs::CText, ecs::CTransform>()) {
+		consider(e);
+	}
+}
+
+inline std::vector<entt::entity> pageLayerStack(MEcs& ecs, entt::entity page, bool frontFirst,
+											   entt::entity documentLayer = entt::null) {
+	ensurePageLayers(ecs, page, documentLayer);
+	std::vector<entt::entity> items;
+	for (auto e : ecs.view<ecs::CRelationship>()) {
+		if (!onPage(ecs, e, page) || !isPageLayerItem(ecs, e)) {
+			continue;
+		}
+		items.push_back(e);
+	}
+	std::sort(items.begin(), items.end(), [&](entt::entity a, entt::entity b) {
+		const int la = documentLayerOrderOf(ecs, a);
+		const int lb = documentLayerOrderOf(ecs, b);
+		if (la != lb) {
+			return frontFirst ? (la > lb) : (la < lb);
+		}
+		const int oa = layerOrder(ecs, a);
+		const int ob = layerOrder(ecs, b);
+		if (oa != ob) {
+			return frontFirst ? (oa > ob) : (oa < ob);
+		}
+		return entt::to_integral(a) < entt::to_integral(b);
+	});
+	return items;
+}
+
+inline void bringPageItemToFront(MEcs& ecs, entt::entity e, entt::entity page,
+								 entt::entity documentLayer = entt::null) {
+	ensurePageLayers(ecs, page, documentLayer);
+	attachItemToPageLayer(ecs, e, page, documentLayer);
+	ecs.getComponent<ecs::CLayer>(e).order = nextPageLayerOrder(ecs, page);
+}
+
+inline void sendPageItemToBack(MEcs& ecs, entt::entity e, entt::entity page,
+							   entt::entity documentLayer = entt::null) {
+	ensurePageLayers(ecs, page, documentLayer);
+	attachItemToPageLayer(ecs, e, page, documentLayer);
+	int minOrder = layerOrder(ecs, e);
+	for (auto item : pageLayerStack(ecs, page, false, documentLayer)) {
+		minOrder = std::min(minOrder, layerOrder(ecs, item));
+	}
+	ecs.getComponent<ecs::CLayer>(e).order = minOrder - 1;
 }
 
 } // namespace layout

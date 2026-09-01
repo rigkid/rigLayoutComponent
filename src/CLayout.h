@@ -115,14 +115,17 @@ struct CLayoutSection {
 	int numberingStyle = 0; ///< 0 arabic, 1 roman, 2 Roman, 3 alpha, 4 Alpha
 	int startAt = 1;
 	std::string prefix;
+	int startSide = 0; ///< 0 any, 1 recto (right), 2 verso (left)
 
 	std::vector<sProp> GetProperties() {
 		static const char* const kStyle[] = {"1, 2, 3", "i, ii, iii", "I, II, III", "a, b, c",
 											 "A, B, C"};
+		static const char* const kSide[] = {"Any", "Recto", "Verso"};
 		return {{0, "Name", EPT_STRING, &name},
 				{1, "Numbering", EPT_ENUM, &numberingStyle, kStyle, 5},
 				{2, "Start At", EPT_INT, &startAt},
-				{3, "Prefix", EPT_STRING, &prefix}};
+				{3, "Prefix", EPT_STRING, &prefix},
+				{4, "Start On", EPT_ENUM, &startSide, kSide, 3}};
 	}
 };
 
@@ -175,6 +178,7 @@ struct CLayoutParagraphStyle {
 	float letterSpacingMax = 0.f;
 	int lastLineAlignment = 0; ///< 0 left, 1 center, 2 right, 3 justify
 	bool alignToBaselineGrid = false;
+	bool baselineGridFirstLineOnly = false;
 	entt::entity paint{entt::null};
 	glm::vec4 rgba{0.f, 0.f, 0.f, 1.f}; ///< host convenience when paint absent
 
@@ -194,7 +198,8 @@ struct CLayoutParagraphStyle {
 				{11, "Word Space Desired", EPT_FLOAT, &wordSpacingDesired},
 				{12, "Word Space Max", EPT_FLOAT, &wordSpacingMax},
 				{13, "Align to Baseline", EPT_BOOL, &alignToBaselineGrid},
-				{14, "Color", EPT_COLOR, &rgba.x}};
+				{14, "Baseline First Line", EPT_BOOL, &baselineGridFirstLineOnly},
+				{15, "Color", EPT_COLOR, &rgba.x}};
 	}
 };
 

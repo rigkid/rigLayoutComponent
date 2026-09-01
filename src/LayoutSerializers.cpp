@@ -169,6 +169,9 @@ bool serializeParagraphStyle(entt::registry& reg, entt::entity e, ordered_json& 
 	if (s.alignToBaselineGrid) {
 		j["alignToBaselineGrid"] = true;
 	}
+	if (s.baselineGridFirstLineOnly) {
+		j["baselineGridFirstLineOnly"] = true;
+	}
 	return true;
 }
 
@@ -200,6 +203,7 @@ bool deserializeParagraphStyle(entt::registry& reg, entt::entity e, const ordere
 	s.letterSpacingMin = j.value("letterSpacingMin", s.letterSpacingMin);
 	s.letterSpacingMax = j.value("letterSpacingMax", s.letterSpacingMax);
 	s.alignToBaselineGrid = j.value("alignToBaselineGrid", s.alignToBaselineGrid);
+	s.baselineGridFirstLineOnly = j.value("baselineGridFirstLineOnly", s.baselineGridFirstLineOnly);
 	const std::string last = j.value("lastLineAlignment", std::string("left"));
 	if (last == "center") {
 		s.lastLineAlignment = 1;
@@ -430,6 +434,10 @@ bool serializeSection(entt::registry& reg, entt::entity e, ordered_json& j) {
 	if (!s.prefix.empty()) {
 		j["prefix"] = s.prefix;
 	}
+	static const char* const kSide[] = {"any", "recto", "verso"};
+	if (s.startSide >= 0 && s.startSide < 3) {
+		j["startSide"] = kSide[s.startSide];
+	}
 	return true;
 }
 
@@ -438,6 +446,14 @@ bool deserializeSection(entt::registry& reg, entt::entity e, const ordered_json&
 	s.name = j.value("name", s.name);
 	s.startAt = j.value("startAt", s.startAt);
 	s.prefix = j.value("prefix", s.prefix);
+	const std::string side = j.value("startSide", std::string("any"));
+	if (side == "recto") {
+		s.startSide = 1;
+	} else if (side == "verso") {
+		s.startSide = 2;
+	} else {
+		s.startSide = 0;
+	}
 	const std::string ns = j.value("numberingStyle", std::string("arabic"));
 	if (ns == "roman") {
 		s.numberingStyle = 1;

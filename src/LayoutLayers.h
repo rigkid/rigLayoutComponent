@@ -5,6 +5,8 @@
  * @brief Document-wide and page-item layer helpers for compose and editors.
  */
 
+#include "ecs/MEcs.h"
+#include "ecs/components/CGuide.h"
 #include "CLayer.h"
 #include "CLayout.h"
 #include "CLine.h"
@@ -12,8 +14,6 @@
 #include "CRelationship.h"
 #include "CText.h"
 #include "CTransform.h"
-#include "ecs/MEcs.h"
-#include "ecs/components/CGuide.h"
 
 #include <algorithm>
 #include <string>
@@ -83,23 +83,14 @@ inline entt::entity ensureDocumentLayers(MEcs& ecs) {
 	(void)masters;
 	(void)text;
 
-	for (auto e : ecs.view<ecs::CLayer>()) {
+	// Runs every frame from panels and page draws, so only sweep entities
+	// still missing a ref: steady state touches nothing. Deleting a layer
+	// reassigns its items explicitly (Layers panel), so refs stay valid.
+	for (auto e : ecs.registry().view<ecs::CLayer>(entt::exclude<ecs::CLayerRef>)) {
 		if (isDocumentLayer(ecs, e)) {
 			continue;
 		}
-		if (ecs.hasComponent<ecs::CLayerRef>(e)) {
-			const auto ref = ecs.getComponent<ecs::CLayerRef>(e).layer;
-			if (ref != entt::null && ecs.registry().valid(ref) && isDocumentLayer(ecs, ref)) {
-				continue;
-			}
-		}
-		ecs::CLayerRef ref;
-		ref.layer = layer1;
-		if (ecs.hasComponent<ecs::CLayerRef>(e)) {
-			ecs.getComponent<ecs::CLayerRef>(e) = ref;
-		} else {
-			ecs.addComponent(e, ref);
-		}
+		ecs.addComponent(e, ecs::CLayerRef{layer1});
 	}
 	return layer1;
 }
@@ -222,7 +213,6 @@ inline int nextPageLayerOrder(MEcs& ecs, entt::entity page) {
 
 inline void attachItemToPageLayer(MEcs& ecs, entt::entity e, entt::entity page,
 								  entt::entity documentLayer) {
-	ensureDocumentLayers(ecs);
 	if (!ecs.hasComponent<ecs::CLayer>(e)) {
 		ecs::CLayer layer;
 		layer.order = nextPageLayerOrder(ecs, page);
@@ -237,6 +227,9 @@ inline void ensurePageLayers(MEcs& ecs, entt::entity page, entt::entity document
 		documentLayer = defaultUserLayer(ecs);
 	}
 	auto consider = [&](entt::entity e) {
+		if (ecs.hasComponent<ecs::CLayer>(e) && ecs.hasComponent<ecs::CLayerRef>(e)) {
+			return; // already dressed - the per-frame path stays read-only
+		}
 		if (onPage(ecs, e, page) && isPageLayerItem(ecs, e)) {
 			attachItemToPageLayer(ecs, e, page, documentLayer);
 		}
@@ -256,7 +249,7 @@ inline void ensurePageLayers(MEcs& ecs, entt::entity page, entt::entity document
 }
 
 inline std::vector<entt::entity> pageLayerStack(MEcs& ecs, entt::entity page, bool frontFirst,
-											   entt::entity documentLayer = entt::null) {
+												entt::entity documentLayer = entt::null) {
 	ensurePageLayers(ecs, page, documentLayer);
 	std::vector<entt::entity> items;
 	for (auto e : ecs.view<ecs::CRelationship>()) {

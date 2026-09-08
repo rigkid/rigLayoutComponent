@@ -14,8 +14,8 @@ namespace {
 
 using project::addSerializer;
 using project::entityIdFromString;
-using project::entityIdString;
 using project::EntityIdMap;
+using project::entityIdString;
 using project::ordered_json;
 
 struct PendingRef {
@@ -528,10 +528,12 @@ bool serializeTableStyle(entt::registry& reg, entt::entity e, ordered_json& j) {
 	j["name"] = s.name;
 	j["borderStroke"] = s.borderStroke;
 	j["cellInset"] = s.cellInset;
-	j["borderColor"] = ordered_json::array({s.borderColor.r, s.borderColor.g, s.borderColor.b,
-											s.borderColor.a});
-	j["headerFill"] = ordered_json::array(
-		{s.headerFill.r, s.headerFill.g, s.headerFill.b, s.headerFill.a});
+	j["cellSize"] = s.cellSize;
+	j["cellLeading"] = s.cellLeading;
+	j["borderColor"] =
+		ordered_json::array({s.borderColor.r, s.borderColor.g, s.borderColor.b, s.borderColor.a});
+	j["headerFill"] =
+		ordered_json::array({s.headerFill.r, s.headerFill.g, s.headerFill.b, s.headerFill.a});
 	j["rowStripeFill"] = ordered_json::array(
 		{s.rowStripeFill.r, s.rowStripeFill.g, s.rowStripeFill.b, s.rowStripeFill.a});
 	return true;
@@ -542,6 +544,8 @@ bool deserializeTableStyle(entt::registry& reg, entt::entity e, const ordered_js
 	s.name = j.value("name", s.name);
 	s.borderStroke = j.value("borderStroke", s.borderStroke);
 	s.cellInset = j.value("cellInset", s.cellInset);
+	s.cellSize = j.value("cellSize", s.cellSize);
+	s.cellLeading = j.value("cellLeading", s.cellLeading);
 	auto readRgba = [](const ordered_json& arr, glm::vec4 fallback) {
 		if (!arr.is_array() || arr.size() < 3) {
 			return fallback;
@@ -610,13 +614,13 @@ void remapViaEntityIdMap(entt::registry& reg, const EntityIdMap& idMap) {
 
 void registerSerializers(project::ComponentSerializerRegistry& registry) {
 	clearPending();
-	addSerializer<ecs::CLayoutMaster>(registry, "LayoutMaster", "rig.layout.master", serializeMaster,
-									  deserializeMaster);
+	addSerializer<ecs::CLayoutMaster>(registry, "LayoutMaster", "rig.layout.master",
+									  serializeMaster, deserializeMaster);
 	addSerializer<ecs::CLayoutAppliedMaster>(registry, "LayoutAppliedMaster",
 											 "rig.layout.applied_master", serializeAppliedMaster,
 											 deserializeAppliedMaster, remapViaEntityIdMap);
-	addSerializer<ecs::CLayoutFacing>(registry, "LayoutFacing", "rig.layout.facing", serializeFacing,
-									  deserializeFacing);
+	addSerializer<ecs::CLayoutFacing>(registry, "LayoutFacing", "rig.layout.facing",
+									  serializeFacing, deserializeFacing);
 	addSerializer<ecs::CLayoutParagraphStyle>(registry, "LayoutParagraphStyle",
 											  "rig.layout.paragraph_style", serializeParagraphStyle,
 											  deserializeParagraphStyle);

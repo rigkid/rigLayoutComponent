@@ -1,7 +1,7 @@
 #pragma once
 
-#include <entt/entt.hpp>
 #include <glm/glm.hpp>
+#include <entt/entt.hpp>
 #include <string>
 #include <vector>
 
@@ -28,9 +28,7 @@ struct CLayoutMaster {
 struct CLayoutAppliedMaster {
 	entt::entity master{entt::null};
 
-	std::vector<sProp> GetProperties() {
-		return {};
-	}
+	std::vector<sProp> GetProperties() { return {}; }
 };
 
 /**
@@ -42,8 +40,7 @@ struct CLayoutFacing {
 
 	std::vector<sProp> GetProperties() {
 		static const char* const kBind[] = {"Left", "Right"};
-		return {{0, "Enabled", EPT_BOOL, &enabled},
-				{1, "Binding", EPT_ENUM, &binding, kBind, 2}};
+		return {{0, "Enabled", EPT_BOOL, &enabled}, {1, "Binding", EPT_ENUM, &binding, kBind, 2}};
 	}
 };
 
@@ -64,14 +61,10 @@ struct CDocumentLayer {
 	float colorA = 1.0f;
 
 	std::vector<sProp> GetProperties() {
-		return {{0, "Name", EPT_STRING, &name},
-				{1, "Visible", EPT_BOOL, &visible},
-				{2, "Locked", EPT_BOOL, &locked},
-				{3, "Order", EPT_INT, &order},
-				{4, "Color R", EPT_FLOAT, &colorR},
-				{5, "Color G", EPT_FLOAT, &colorG},
-				{6, "Color B", EPT_FLOAT, &colorB},
-				{7, "Color A", EPT_FLOAT, &colorA}};
+		return {{0, "Name", EPT_STRING, &name},		{1, "Visible", EPT_BOOL, &visible},
+				{2, "Locked", EPT_BOOL, &locked},	{3, "Order", EPT_INT, &order},
+				{4, "Color R", EPT_FLOAT, &colorR}, {5, "Color G", EPT_FLOAT, &colorG},
+				{6, "Color B", EPT_FLOAT, &colorB}, {7, "Color A", EPT_FLOAT, &colorA}};
 	}
 };
 
@@ -81,9 +74,7 @@ struct CDocumentLayer {
 struct CLayerRef {
 	entt::entity layer{entt::null};
 
-	std::vector<sProp> GetProperties() {
-		return {};
-	}
+	std::vector<sProp> GetProperties() { return {}; }
 };
 
 /**
@@ -177,8 +168,8 @@ struct CLayoutParagraphStyle {
 	float letterSpacingMin = 0.f;
 	float letterSpacingMax = 0.f;
 	int lastLineAlignment = 0; ///< 0 left, 1 center, 2 right, 3 justify
-	int keepFirstLines = 2; ///< min lines left before a frame/page break (orphans; 0 = off)
-	int keepLastLines = 2; ///< min lines carried past a frame/page break (widows; 0 = off)
+	int keepFirstLines = 2;	   ///< min lines left before a frame/page break (orphans; 0 = off)
+	int keepLastLines = 2;	   ///< min lines carried past a frame/page break (widows; 0 = off)
 	bool alignToBaselineGrid = false;
 	bool baselineGridFirstLineOnly = false;
 	entt::entity paint{entt::null};
@@ -249,9 +240,7 @@ struct CLayoutFrameChain {
 	entt::entity master{entt::null};
 	bool overset = false;
 
-	std::vector<sProp> GetProperties() {
-		return {{0, "Overset", EPT_BOOL, &overset}};
-	}
+	std::vector<sProp> GetProperties() { return {{0, "Overset", EPT_BOOL, &overset}}; }
 };
 
 /**
@@ -264,6 +253,8 @@ struct CLayoutTableStyle {
 	glm::vec4 headerFill{0.90f, 0.90f, 0.92f, 1.f};
 	glm::vec4 rowStripeFill{0.96f, 0.96f, 0.97f, 1.f};
 	float cellInset = 4.f;
+	float cellSize = 8.75f;	  ///< Cell type size (pt)
+	float cellLeading = 13.f; ///< Cell line height (pt)
 
 	std::vector<sProp> GetProperties() {
 		return {{0, "Name", EPT_STRING, &name},
@@ -271,7 +262,9 @@ struct CLayoutTableStyle {
 				{2, "Border", EPT_COLOR, &borderColor.x},
 				{3, "Header Fill", EPT_COLOR, &headerFill.x},
 				{4, "Stripe Fill", EPT_COLOR, &rowStripeFill.x},
-				{5, "Cell Inset", EPT_FLOAT, &cellInset}};
+				{5, "Cell Inset", EPT_FLOAT, &cellInset},
+				{6, "Cell Size", EPT_FLOAT, &cellSize},
+				{7, "Cell Leading", EPT_FLOAT, &cellLeading}};
 	}
 };
 

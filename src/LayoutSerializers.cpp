@@ -166,6 +166,12 @@ bool serializeParagraphStyle(entt::registry& reg, entt::entity e, ordered_json& 
 			j["lastLineAlignment"] = kAlign[s.lastLineAlignment];
 		}
 	}
+	if (s.keepFirstLines != 2) {
+		j["keepFirstLines"] = s.keepFirstLines;
+	}
+	if (s.keepLastLines != 2) {
+		j["keepLastLines"] = s.keepLastLines;
+	}
 	if (s.alignToBaselineGrid) {
 		j["alignToBaselineGrid"] = true;
 	}
@@ -202,6 +208,8 @@ bool deserializeParagraphStyle(entt::registry& reg, entt::entity e, const ordere
 	s.wordSpacingMax = j.value("wordSpacingMax", s.wordSpacingMax);
 	s.letterSpacingMin = j.value("letterSpacingMin", s.letterSpacingMin);
 	s.letterSpacingMax = j.value("letterSpacingMax", s.letterSpacingMax);
+	s.keepFirstLines = j.value("keepFirstLines", s.keepFirstLines);
+	s.keepLastLines = j.value("keepLastLines", s.keepLastLines);
 	s.alignToBaselineGrid = j.value("alignToBaselineGrid", s.alignToBaselineGrid);
 	s.baselineGridFirstLineOnly = j.value("baselineGridFirstLineOnly", s.baselineGridFirstLineOnly);
 	const std::string last = j.value("lastLineAlignment", std::string("left"));

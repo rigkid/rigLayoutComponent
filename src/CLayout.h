@@ -255,6 +255,8 @@ struct CLayoutTableStyle {
 	float cellInset = 4.f;
 	float cellSize = 8.75f;	  ///< Cell type size (pt)
 	float cellLeading = 13.f; ///< Cell line height (pt)
+	glm::vec4 cellInk{0.07f, 0.07f, 0.09f, 1.f};   ///< Body cell text colour
+	glm::vec4 headerInk{0.22f, 0.22f, 0.26f, 1.f}; ///< Header row text colour
 
 	std::vector<sProp> GetProperties() {
 		return {{0, "Name", EPT_STRING, &name},
@@ -264,7 +266,9 @@ struct CLayoutTableStyle {
 				{4, "Stripe Fill", EPT_COLOR, &rowStripeFill.x},
 				{5, "Cell Inset", EPT_FLOAT, &cellInset},
 				{6, "Cell Size", EPT_FLOAT, &cellSize},
-				{7, "Cell Leading", EPT_FLOAT, &cellLeading}};
+				{7, "Cell Leading", EPT_FLOAT, &cellLeading},
+				{8, "Cell Ink", EPT_COLOR, &cellInk.x},
+				{9, "Header Ink", EPT_COLOR, &headerInk.x}};
 	}
 };
 

@@ -3,294 +3,105 @@
 /**
  * @file
  * @brief Document-wide and page-item layer helpers for compose and editors.
+ * @details Declarations only - bodies live in LayoutLayers.cpp so the many
+ * UI and compose translation units that include this header stay cheap to
+ * rebuild when layer logic changes.
  */
 
-#include "ecs/MEcs.h"
-#include "ecs/components/CGuide.h"
-#include "CLayer.h"
-#include "CLayout.h"
-#include "CLine.h"
-#include "CRectangle.h"
-#include "CRelationship.h"
-#include "CText.h"
-#include "CTransform.h"
+#include <entt/entt.hpp>
 
-#include <algorithm>
 #include <string>
 #include <vector>
 
 namespace rigkit {
+
+class MEcs;
+
 namespace layout {
 
-inline bool isDocumentLayer(MEcs& ecs, entt::entity e) {
-	return e != entt::null && ecs.hasComponent<ecs::CDocumentLayer>(e);
-}
+/** @brief True when @p e is a CDocumentLayer entity. */
+bool isDocumentLayer(MEcs& ecs, entt::entity e);
 
-inline int nextDocumentLayerOrder(MEcs& ecs) {
-	int maxOrder = -1;
-	for (auto e : ecs.view<ecs::CDocumentLayer>()) {
-		maxOrder = std::max(maxOrder, ecs.getComponent<ecs::CDocumentLayer>(e).order);
-	}
-	return maxOrder + 1;
-}
+/** @brief Next free document-layer order (max + 1). */
+int nextDocumentLayerOrder(MEcs& ecs);
 
-inline entt::entity findDocumentLayerByName(MEcs& ecs, const std::string& name) {
-	for (auto e : ecs.view<ecs::CDocumentLayer>()) {
-		if (ecs.getComponent<ecs::CDocumentLayer>(e).name == name) {
-			return e;
-		}
-	}
-	return entt::null;
-}
+/** @brief Document layer with @p name, or entt::null. */
+entt::entity findDocumentLayerByName(MEcs& ecs, const std::string& name);
 
-inline entt::entity createDocumentLayer(MEcs& ecs, const std::string& name, int order,
-										float r = 0.35f, float g = 0.55f, float b = 0.85f) {
-	auto existing = findDocumentLayerByName(ecs, name);
-	if (existing != entt::null) {
-		return existing;
-	}
-	auto e = ecs.createEntity(name);
-	ecs::CDocumentLayer layer;
-	layer.name = name;
-	layer.order = order;
-	layer.colorR = r;
-	layer.colorG = g;
-	layer.colorB = b;
-	ecs.addComponent(e, layer);
-	return e;
-}
+/** @brief Find-or-create a document layer with @p name at @p order. */
+entt::entity createDocumentLayer(MEcs& ecs, const std::string& name, int order, float r = 0.35f,
+								 float g = 0.55f, float b = 0.85f);
 
-inline std::vector<entt::entity> documentLayerStack(MEcs& ecs, bool frontFirst) {
-	std::vector<entt::entity> layers;
-	for (auto e : ecs.view<ecs::CDocumentLayer>()) {
-		layers.push_back(e);
-	}
-	std::sort(layers.begin(), layers.end(), [&](entt::entity a, entt::entity b) {
-		const int oa = ecs.getComponent<ecs::CDocumentLayer>(a).order;
-		const int ob = ecs.getComponent<ecs::CDocumentLayer>(b).order;
-		if (oa != ob) {
-			return frontFirst ? (oa > ob) : (oa < ob);
-		}
-		return entt::to_integral(a) < entt::to_integral(b);
-	});
-	return layers;
-}
+/** @brief Document layers sorted by order; @p frontFirst reverses. */
+std::vector<entt::entity> documentLayerStack(MEcs& ecs, bool frontFirst);
 
-inline entt::entity ensureDocumentLayers(MEcs& ecs) {
-	auto masters = createDocumentLayer(ecs, "Masters", 0, 0.55f, 0.45f, 0.70f);
-	auto text = createDocumentLayer(ecs, "Text", 1, 0.30f, 0.55f, 0.45f);
-	auto layer1 = createDocumentLayer(ecs, "Layer 1", 2, 0.35f, 0.55f, 0.85f);
-	(void)masters;
-	(void)text;
+/**
+ * @brief Guarantee the stock Masters / Text / Layer 1 stack exists and every
+ * layered item carries a CLayerRef. Steady state touches nothing.
+ * @return The default user layer ("Layer 1").
+ */
+entt::entity ensureDocumentLayers(MEcs& ecs);
 
-	// Runs every frame from panels and page draws, so only sweep entities
-	// still missing a ref: steady state touches nothing. Deleting a layer
-	// reassigns its items explicitly (Layers panel), so refs stay valid.
-	for (auto e : ecs.registry().view<ecs::CLayer>(entt::exclude<ecs::CLayerRef>)) {
-		if (isDocumentLayer(ecs, e)) {
-			continue;
-		}
-		ecs.addComponent(e, ecs::CLayerRef{layer1});
-	}
-	return layer1;
-}
+/** @brief Layer new story text lands on ("Text"). */
+entt::entity defaultTextLayer(MEcs& ecs);
 
-inline entt::entity defaultTextLayer(MEcs& ecs) {
-	ensureDocumentLayers(ecs);
-	auto e = findDocumentLayerByName(ecs, "Text");
-	return e != entt::null ? e : findDocumentLayerByName(ecs, "Layer 1");
-}
+/** @brief Layer master chrome lands on ("Masters"). */
+entt::entity defaultMasterLayer(MEcs& ecs);
 
-inline entt::entity defaultMasterLayer(MEcs& ecs) {
-	ensureDocumentLayers(ecs);
-	auto e = findDocumentLayerByName(ecs, "Masters");
-	return e != entt::null ? e : findDocumentLayerByName(ecs, "Layer 1");
-}
+/** @brief Layer user items land on ("Layer 1"). */
+entt::entity defaultUserLayer(MEcs& ecs);
 
-inline entt::entity defaultUserLayer(MEcs& ecs) {
-	ensureDocumentLayers(ecs);
-	auto e = findDocumentLayerByName(ecs, "Layer 1");
-	return e != entt::null ? e : defaultTextLayer(ecs);
-}
+/** @brief Document layer @p e is assigned to, or entt::null. */
+entt::entity itemDocumentLayer(MEcs& ecs, entt::entity e);
 
-inline entt::entity itemDocumentLayer(MEcs& ecs, entt::entity e) {
-	if (e == entt::null || !ecs.hasComponent<ecs::CLayerRef>(e)) {
-		return entt::null;
-	}
-	const auto layer = ecs.getComponent<ecs::CLayerRef>(e).layer;
-	if (layer == entt::null || !ecs.registry().valid(layer) || !isDocumentLayer(ecs, layer)) {
-		return entt::null;
-	}
-	return layer;
-}
+/** @brief Visibility of the document layer @p e sits on (unassigned = visible). */
+bool documentLayerVisible(MEcs& ecs, entt::entity e);
 
-inline bool documentLayerVisible(MEcs& ecs, entt::entity e) {
-	const auto layer = itemDocumentLayer(ecs, e);
-	if (layer == entt::null) {
-		return true;
-	}
-	return ecs.getComponent<ecs::CDocumentLayer>(layer).visible;
-}
+/** @brief Lock state of the document layer @p e sits on (unassigned = unlocked). */
+bool documentLayerLocked(MEcs& ecs, entt::entity e);
 
-inline bool documentLayerLocked(MEcs& ecs, entt::entity e) {
-	const auto layer = itemDocumentLayer(ecs, e);
-	if (layer == entt::null) {
-		return false;
-	}
-	return ecs.getComponent<ecs::CDocumentLayer>(layer).locked;
-}
+/** @brief Order of the document layer @p e sits on (unassigned = 0). */
+int documentLayerOrderOf(MEcs& ecs, entt::entity e);
 
-inline int documentLayerOrderOf(MEcs& ecs, entt::entity e) {
-	const auto layer = itemDocumentLayer(ecs, e);
-	if (layer == entt::null) {
-		return 0;
-	}
-	return ecs.getComponent<ecs::CDocumentLayer>(layer).order;
-}
+/** @brief Point @p e at @p layer (falls back to the default user layer). */
+void assignDocumentLayer(MEcs& ecs, entt::entity e, entt::entity layer);
 
-inline void assignDocumentLayer(MEcs& ecs, entt::entity e, entt::entity layer) {
-	if (e == entt::null) {
-		return;
-	}
-	if (layer == entt::null || !ecs.registry().valid(layer) || !isDocumentLayer(ecs, layer)) {
-		layer = defaultUserLayer(ecs);
-	}
-	if (ecs.hasComponent<ecs::CLayerRef>(e)) {
-		ecs.getComponent<ecs::CLayerRef>(e).layer = layer;
-	} else {
-		ecs.addComponent(e, ecs::CLayerRef{layer});
-	}
-}
+/** @brief True when @p e is parented to @p page. */
+bool onPage(MEcs& ecs, entt::entity e, entt::entity page);
 
-inline bool onPage(MEcs& ecs, entt::entity e, entt::entity page) {
-	return ecs.hasComponent<ecs::CRelationship>(e) &&
-		   ecs.getComponent<ecs::CRelationship>(e).parent == page;
-}
+/** @brief True for item kinds that participate in page layer stacking. */
+bool isPageLayerItem(MEcs& ecs, entt::entity e);
 
-inline bool isPageLayerItem(MEcs& ecs, entt::entity e) {
-	return ecs.hasComponent<ecs::CRectangle>(e) ||
-		   (ecs.hasComponent<ecs::CText>(e) && ecs.hasComponent<ecs::CTransform>(e)) ||
-		   ecs.hasComponent<ecs::CLine>(e) || ecs.hasComponent<ecs::CGuide>(e);
-}
+/** @brief Item visibility combining its document layer and own CLayer. */
+bool layerVisible(MEcs& ecs, entt::entity e);
 
-inline bool layerVisible(MEcs& ecs, entt::entity e) {
-	if (!documentLayerVisible(ecs, e)) {
-		return false;
-	}
-	if (!ecs.hasComponent<ecs::CLayer>(e)) {
-		return true;
-	}
-	return ecs.getComponent<ecs::CLayer>(e).visible;
-}
+/** @brief Item lock state combining its document layer and own CLayer. */
+bool layerLocked(MEcs& ecs, entt::entity e);
 
-inline bool layerLocked(MEcs& ecs, entt::entity e) {
-	if (documentLayerLocked(ecs, e)) {
-		return true;
-	}
-	if (!ecs.hasComponent<ecs::CLayer>(e)) {
-		return false;
-	}
-	return ecs.getComponent<ecs::CLayer>(e).locked;
-}
+/** @brief Item's own CLayer order (missing = 0). */
+int layerOrder(MEcs& ecs, entt::entity e);
 
-inline int layerOrder(MEcs& ecs, entt::entity e) {
-	if (!ecs.hasComponent<ecs::CLayer>(e)) {
-		return 0;
-	}
-	return ecs.getComponent<ecs::CLayer>(e).order;
-}
+/** @brief Next free CLayer order among items on @p page. */
+int nextPageLayerOrder(MEcs& ecs, entt::entity page);
 
-inline int nextPageLayerOrder(MEcs& ecs, entt::entity page) {
-	int maxOrder = -1;
-	for (auto e : ecs.view<ecs::CRelationship>()) {
-		if (!onPage(ecs, e, page) || !ecs.hasComponent<ecs::CLayer>(e)) {
-			continue;
-		}
-		maxOrder = std::max(maxOrder, ecs.getComponent<ecs::CLayer>(e).order);
-	}
-	return maxOrder + 1;
-}
+/** @brief Give @p e a CLayer (top of @p page) and a document layer ref. */
+void attachItemToPageLayer(MEcs& ecs, entt::entity e, entt::entity page,
+						   entt::entity documentLayer);
 
-inline void attachItemToPageLayer(MEcs& ecs, entt::entity e, entt::entity page,
-								  entt::entity documentLayer) {
-	if (!ecs.hasComponent<ecs::CLayer>(e)) {
-		ecs::CLayer layer;
-		layer.order = nextPageLayerOrder(ecs, page);
-		ecs.addComponent(e, layer);
-	}
-	assignDocumentLayer(ecs, e, documentLayer);
-}
+/** @brief Dress every layerable item on @p page that still lacks layer data. */
+void ensurePageLayers(MEcs& ecs, entt::entity page, entt::entity documentLayer);
 
-inline void ensurePageLayers(MEcs& ecs, entt::entity page, entt::entity documentLayer) {
-	ensureDocumentLayers(ecs);
-	if (documentLayer == entt::null) {
-		documentLayer = defaultUserLayer(ecs);
-	}
-	auto consider = [&](entt::entity e) {
-		if (ecs.hasComponent<ecs::CLayer>(e) && ecs.hasComponent<ecs::CLayerRef>(e)) {
-			return; // already dressed - the per-frame path stays read-only
-		}
-		if (onPage(ecs, e, page) && isPageLayerItem(ecs, e)) {
-			attachItemToPageLayer(ecs, e, page, documentLayer);
-		}
-	};
-	for (auto e : ecs.view<ecs::CGuide>()) {
-		consider(e);
-	}
-	for (auto e : ecs.view<ecs::CLine>()) {
-		consider(e);
-	}
-	for (auto e : ecs.view<ecs::CRectangle>()) {
-		consider(e);
-	}
-	for (auto e : ecs.view<ecs::CText, ecs::CTransform>()) {
-		consider(e);
-	}
-}
+/** @brief Items on @p page sorted by document layer then CLayer order. */
+std::vector<entt::entity> pageLayerStack(MEcs& ecs, entt::entity page, bool frontFirst,
+										 entt::entity documentLayer = entt::null);
 
-inline std::vector<entt::entity> pageLayerStack(MEcs& ecs, entt::entity page, bool frontFirst,
-												entt::entity documentLayer = entt::null) {
-	ensurePageLayers(ecs, page, documentLayer);
-	std::vector<entt::entity> items;
-	for (auto e : ecs.view<ecs::CRelationship>()) {
-		if (!onPage(ecs, e, page) || !isPageLayerItem(ecs, e)) {
-			continue;
-		}
-		items.push_back(e);
-	}
-	std::sort(items.begin(), items.end(), [&](entt::entity a, entt::entity b) {
-		const int la = documentLayerOrderOf(ecs, a);
-		const int lb = documentLayerOrderOf(ecs, b);
-		if (la != lb) {
-			return frontFirst ? (la > lb) : (la < lb);
-		}
-		const int oa = layerOrder(ecs, a);
-		const int ob = layerOrder(ecs, b);
-		if (oa != ob) {
-			return frontFirst ? (oa > ob) : (oa < ob);
-		}
-		return entt::to_integral(a) < entt::to_integral(b);
-	});
-	return items;
-}
+/** @brief Raise @p e above everything else on @p page. */
+void bringPageItemToFront(MEcs& ecs, entt::entity e, entt::entity page,
+						  entt::entity documentLayer = entt::null);
 
-inline void bringPageItemToFront(MEcs& ecs, entt::entity e, entt::entity page,
-								 entt::entity documentLayer = entt::null) {
-	ensurePageLayers(ecs, page, documentLayer);
-	attachItemToPageLayer(ecs, e, page, documentLayer);
-	ecs.getComponent<ecs::CLayer>(e).order = nextPageLayerOrder(ecs, page);
-}
-
-inline void sendPageItemToBack(MEcs& ecs, entt::entity e, entt::entity page,
-							   entt::entity documentLayer = entt::null) {
-	ensurePageLayers(ecs, page, documentLayer);
-	attachItemToPageLayer(ecs, e, page, documentLayer);
-	int minOrder = layerOrder(ecs, e);
-	for (auto item : pageLayerStack(ecs, page, false, documentLayer)) {
-		minOrder = std::min(minOrder, layerOrder(ecs, item));
-	}
-	ecs.getComponent<ecs::CLayer>(e).order = minOrder - 1;
-}
+/** @brief Drop @p e below everything else on @p page. */
+void sendPageItemToBack(MEcs& ecs, entt::entity e, entt::entity page,
+						entt::entity documentLayer = entt::null);
 
 } // namespace layout
 } // namespace rigkit

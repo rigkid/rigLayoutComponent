@@ -536,6 +536,9 @@ bool serializeTableStyle(entt::registry& reg, entt::entity e, ordered_json& j) {
 		ordered_json::array({s.headerFill.r, s.headerFill.g, s.headerFill.b, s.headerFill.a});
 	j["rowStripeFill"] = ordered_json::array(
 		{s.rowStripeFill.r, s.rowStripeFill.g, s.rowStripeFill.b, s.rowStripeFill.a});
+	j["cellInk"] = ordered_json::array({s.cellInk.r, s.cellInk.g, s.cellInk.b, s.cellInk.a});
+	j["headerInk"] =
+		ordered_json::array({s.headerInk.r, s.headerInk.g, s.headerInk.b, s.headerInk.a});
 	return true;
 }
 
@@ -567,6 +570,12 @@ bool deserializeTableStyle(entt::registry& reg, entt::entity e, const ordered_js
 	}
 	if (j.contains("rowStripeFill")) {
 		s.rowStripeFill = readRgba(j["rowStripeFill"], s.rowStripeFill);
+	}
+	if (j.contains("cellInk")) {
+		s.cellInk = readRgba(j["cellInk"], s.cellInk);
+	}
+	if (j.contains("headerInk")) {
+		s.headerInk = readRgba(j["headerInk"], s.headerInk);
 	}
 	reg.emplace_or_replace<ecs::CLayoutTableStyle>(e, std::move(s));
 	return true;

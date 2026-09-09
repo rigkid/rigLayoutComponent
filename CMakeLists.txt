@@ -6,6 +6,8 @@ add_library(${PACK_NAME} STATIC
 	src/rigLayoutComponent.h
 	src/LayoutSerializers.cpp
 	src/LayoutSerializers.h
+	src/LayoutLayers.cpp
+	src/LayoutLayers.h
 )
 target_link_libraries(${PACK_NAME} PUBLIC rigkit)
 if(TARGET rigComponent)

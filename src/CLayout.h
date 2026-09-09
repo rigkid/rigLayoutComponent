@@ -170,6 +170,7 @@ struct CLayoutParagraphStyle {
 	int lastLineAlignment = 0; ///< 0 left, 1 center, 2 right, 3 justify
 	int keepFirstLines = 2;	   ///< min lines left before a frame/page break (orphans; 0 = off)
 	int keepLastLines = 2;	   ///< min lines carried past a frame/page break (widows; 0 = off)
+	int keepLastWords = 2;	   ///< min words on the paragraph's last line (runts; 0/1 = off)
 	bool alignToBaselineGrid = false;
 	bool baselineGridFirstLineOnly = false;
 	entt::entity paint{entt::null};
@@ -194,7 +195,8 @@ struct CLayoutParagraphStyle {
 				{14, "Baseline First Line", EPT_BOOL, &baselineGridFirstLineOnly},
 				{15, "Color", EPT_COLOR, &rgba.x},
 				{16, "Keep First Lines", EPT_INT, &keepFirstLines},
-				{17, "Keep Last Lines", EPT_INT, &keepLastLines}};
+				{17, "Keep Last Lines", EPT_INT, &keepLastLines},
+				{18, "Keep Last Words", EPT_INT, &keepLastWords}};
 	}
 };
 

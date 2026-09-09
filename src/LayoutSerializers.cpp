@@ -530,15 +530,12 @@ bool serializeTableStyle(entt::registry& reg, entt::entity e, ordered_json& j) {
 	j["cellInset"] = s.cellInset;
 	j["cellSize"] = s.cellSize;
 	j["cellLeading"] = s.cellLeading;
-	j["borderColor"] =
-		ordered_json::array({s.borderColor.r, s.borderColor.g, s.borderColor.b, s.borderColor.a});
-	j["headerFill"] =
-		ordered_json::array({s.headerFill.r, s.headerFill.g, s.headerFill.b, s.headerFill.a});
-	j["rowStripeFill"] = ordered_json::array(
-		{s.rowStripeFill.r, s.rowStripeFill.g, s.rowStripeFill.b, s.rowStripeFill.a});
-	j["cellInk"] = ordered_json::array({s.cellInk.r, s.cellInk.g, s.cellInk.b, s.cellInk.a});
-	j["headerInk"] =
-		ordered_json::array({s.headerInk.r, s.headerInk.g, s.headerInk.b, s.headerInk.a});
+	// Colours are paint entities (CColor) so exact cmyk / ink survives round-trip.
+	writeEntity(j, "borderColor", s.borderColor);
+	writeEntity(j, "headerFill", s.headerFill);
+	writeEntity(j, "rowStripeFill", s.rowStripeFill);
+	writeEntity(j, "cellInk", s.cellInk);
+	writeEntity(j, "headerInk", s.headerInk);
 	return true;
 }
 
@@ -549,33 +546,20 @@ bool deserializeTableStyle(entt::registry& reg, entt::entity e, const ordered_js
 	s.cellInset = j.value("cellInset", s.cellInset);
 	s.cellSize = j.value("cellSize", s.cellSize);
 	s.cellLeading = j.value("cellLeading", s.cellLeading);
-	auto readRgba = [](const ordered_json& arr, glm::vec4 fallback) {
-		if (!arr.is_array() || arr.size() < 3) {
-			return fallback;
-		}
-		glm::vec4 c = fallback;
-		c.r = arr[0].get<float>();
-		c.g = arr[1].get<float>();
-		c.b = arr[2].get<float>();
-		if (arr.size() >= 4) {
-			c.a = arr[3].get<float>();
-		}
-		return c;
-	};
-	if (j.contains("borderColor")) {
-		s.borderColor = readRgba(j["borderColor"], s.borderColor);
+	if (j.contains("borderColor") && j["borderColor"].is_string()) {
+		s.borderColor = parseEntityRef(e, "borderColor", j["borderColor"].get<std::string>());
 	}
-	if (j.contains("headerFill")) {
-		s.headerFill = readRgba(j["headerFill"], s.headerFill);
+	if (j.contains("headerFill") && j["headerFill"].is_string()) {
+		s.headerFill = parseEntityRef(e, "headerFill", j["headerFill"].get<std::string>());
 	}
-	if (j.contains("rowStripeFill")) {
-		s.rowStripeFill = readRgba(j["rowStripeFill"], s.rowStripeFill);
+	if (j.contains("rowStripeFill") && j["rowStripeFill"].is_string()) {
+		s.rowStripeFill = parseEntityRef(e, "rowStripeFill", j["rowStripeFill"].get<std::string>());
 	}
-	if (j.contains("cellInk")) {
-		s.cellInk = readRgba(j["cellInk"], s.cellInk);
+	if (j.contains("cellInk") && j["cellInk"].is_string()) {
+		s.cellInk = parseEntityRef(e, "cellInk", j["cellInk"].get<std::string>());
 	}
-	if (j.contains("headerInk")) {
-		s.headerInk = readRgba(j["headerInk"], s.headerInk);
+	if (j.contains("headerInk") && j["headerInk"].is_string()) {
+		s.headerInk = parseEntityRef(e, "headerInk", j["headerInk"].get<std::string>());
 	}
 	reg.emplace_or_replace<ecs::CLayoutTableStyle>(e, std::move(s));
 	return true;
@@ -617,6 +601,14 @@ void remapViaEntityIdMap(entt::registry& reg, const EntityIdMap& idMap) {
 	for (auto entity : reg.view<ecs::CLayerRef>()) {
 		mapOne(reg.get<ecs::CLayerRef>(entity).layer);
 	}
+	for (auto entity : reg.view<ecs::CLayoutTableStyle>()) {
+		auto& s = reg.get<ecs::CLayoutTableStyle>(entity);
+		mapOne(s.borderColor);
+		mapOne(s.headerFill);
+		mapOne(s.rowStripeFill);
+		mapOne(s.cellInk);
+		mapOne(s.headerInk);
+	}
 }
 
 } // namespace
@@ -625,6 +617,8 @@ void registerSerializers(project::ComponentSerializerRegistry& registry) {
 	clearPending();
 	addSerializer<ecs::CLayoutMaster>(registry, "LayoutMaster", "rig.layout.master",
 									  serializeMaster, deserializeMaster);
+	// remapViaEntityIdMap walks every layout component in one pass, so it hangs
+	// off exactly one codec - a second registration would remap ids twice.
 	addSerializer<ecs::CLayoutAppliedMaster>(registry, "LayoutAppliedMaster",
 											 "rig.layout.applied_master", serializeAppliedMaster,
 											 deserializeAppliedMaster, remapViaEntityIdMap);
@@ -641,7 +635,7 @@ void registerSerializers(project::ComponentSerializerRegistry& registry) {
 	addSerializer<ecs::CDocumentLayer>(registry, "DocumentLayer", "rig.layout.layer",
 									   serializeDocumentLayer, deserializeDocumentLayer);
 	addSerializer<ecs::CLayerRef>(registry, "LayerRef", "rig.layout.layer_ref", serializeLayerRef,
-								  deserializeLayerRef, remapViaEntityIdMap);
+								  deserializeLayerRef);
 	addSerializer<ecs::CLayoutGrid>(registry, "LayoutGrid", "rig.layout.grid", serializeGrid,
 									deserializeGrid);
 	addSerializer<ecs::CLayoutSection>(registry, "LayoutSection", "rig.layout.section",
@@ -702,6 +696,19 @@ void resolveContractRefs(entt::registry& reg,
 			}
 		} else if (ref.field == "layer" && reg.all_of<ecs::CLayerRef>(ref.owner)) {
 			reg.get<ecs::CLayerRef>(ref.owner).layer = target;
+		} else if (reg.all_of<ecs::CLayoutTableStyle>(ref.owner)) {
+			auto& ts = reg.get<ecs::CLayoutTableStyle>(ref.owner);
+			if (ref.field == "borderColor") {
+				ts.borderColor = target;
+			} else if (ref.field == "headerFill") {
+				ts.headerFill = target;
+			} else if (ref.field == "rowStripeFill") {
+				ts.rowStripeFill = target;
+			} else if (ref.field == "cellInk") {
+				ts.cellInk = target;
+			} else if (ref.field == "headerInk") {
+				ts.headerInk = target;
+			}
 		}
 	}
 	clearPending();

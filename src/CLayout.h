@@ -249,26 +249,21 @@ struct CLayoutFrameChain {
 struct CLayoutTableStyle {
 	std::string name;
 	float borderStroke = 0.5f;
-	glm::vec4 borderColor{0.25f, 0.25f, 0.28f, 1.f};
-	glm::vec4 headerFill{0.90f, 0.90f, 0.92f, 1.f};
-	glm::vec4 rowStripeFill{0.96f, 0.96f, 0.97f, 1.f};
+	entt::entity borderColor{entt::null};	///< Paint entity (CColor) for the outline
+	entt::entity headerFill{entt::null};	///< Paint entity for the header row band
+	entt::entity rowStripeFill{entt::null}; ///< Paint entity for the body row stripe
 	float cellInset = 4.f;
 	float cellSize = 8.75f;	  ///< Cell type size (pt)
 	float cellLeading = 13.f; ///< Cell line height (pt)
-	glm::vec4 cellInk{0.07f, 0.07f, 0.09f, 1.f};   ///< Body cell text colour
-	glm::vec4 headerInk{0.22f, 0.22f, 0.26f, 1.f}; ///< Header row text colour
+	entt::entity cellInk{entt::null};	///< Paint entity (CColor) for body cell text
+	entt::entity headerInk{entt::null}; ///< Paint entity for header row text
 
 	std::vector<sProp> GetProperties() {
 		return {{0, "Name", EPT_STRING, &name},
 				{1, "Border Stroke", EPT_FLOAT, &borderStroke},
-				{2, "Border", EPT_COLOR, &borderColor.x},
-				{3, "Header Fill", EPT_COLOR, &headerFill.x},
-				{4, "Stripe Fill", EPT_COLOR, &rowStripeFill.x},
-				{5, "Cell Inset", EPT_FLOAT, &cellInset},
-				{6, "Cell Size", EPT_FLOAT, &cellSize},
-				{7, "Cell Leading", EPT_FLOAT, &cellLeading},
-				{8, "Cell Ink", EPT_COLOR, &cellInk.x},
-				{9, "Header Ink", EPT_COLOR, &headerInk.x}};
+				{2, "Cell Inset", EPT_FLOAT, &cellInset},
+				{3, "Cell Size", EPT_FLOAT, &cellSize},
+				{4, "Cell Leading", EPT_FLOAT, &cellLeading}};
 	}
 };
 

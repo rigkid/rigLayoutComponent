@@ -175,6 +175,9 @@ bool serializeParagraphStyle(entt::registry& reg, entt::entity e, ordered_json& 
 	if (s.keepLastWords != 2) {
 		j["keepLastWords"] = s.keepLastWords;
 	}
+	if (!s.hyphenate) {
+		j["hyphenate"] = false;
+	}
 	if (s.alignToBaselineGrid) {
 		j["alignToBaselineGrid"] = true;
 	}
@@ -214,6 +217,7 @@ bool deserializeParagraphStyle(entt::registry& reg, entt::entity e, const ordere
 	s.keepFirstLines = j.value("keepFirstLines", s.keepFirstLines);
 	s.keepLastLines = j.value("keepLastLines", s.keepLastLines);
 	s.keepLastWords = j.value("keepLastWords", s.keepLastWords);
+	s.hyphenate = j.value("hyphenate", s.hyphenate);
 	s.alignToBaselineGrid = j.value("alignToBaselineGrid", s.alignToBaselineGrid);
 	s.baselineGridFirstLineOnly = j.value("baselineGridFirstLineOnly", s.baselineGridFirstLineOnly);
 	const std::string last = j.value("lastLineAlignment", std::string("left"));

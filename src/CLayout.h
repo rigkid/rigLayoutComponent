@@ -171,6 +171,7 @@ struct CLayoutParagraphStyle {
 	int keepFirstLines = 2;	   ///< min lines left before a frame/page break (orphans; 0 = off)
 	int keepLastLines = 2;	   ///< min lines carried past a frame/page break (widows; 0 = off)
 	int keepLastWords = 2;	   ///< min words on the paragraph's last line (runts; 0/1 = off)
+	bool hyphenate = true;	   ///< dictionary hyphenation (authored soft hyphens always break)
 	bool alignToBaselineGrid = false;
 	bool baselineGridFirstLineOnly = false;
 	entt::entity paint{entt::null};
@@ -196,7 +197,8 @@ struct CLayoutParagraphStyle {
 				{15, "Color", EPT_COLOR, &rgba.x},
 				{16, "Keep First Lines", EPT_INT, &keepFirstLines},
 				{17, "Keep Last Lines", EPT_INT, &keepLastLines},
-				{18, "Keep Last Words", EPT_INT, &keepLastWords}};
+				{18, "Keep Last Words", EPT_INT, &keepLastWords},
+				{19, "Hyphenate", EPT_BOOL, &hyphenate}};
 	}
 };
 

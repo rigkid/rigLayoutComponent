@@ -146,6 +146,16 @@ struct CTextFrame {
 };
 
 /**
+ * @brief GREP style rule: text matching an ECMAScript regex takes a character
+ * style. Rules live on the paragraph style and apply in order to text that no
+ * authored character style already claims - authored styling always wins.
+ */
+struct SGrepRule {
+	std::string pattern;			///< ECMAScript regex, matched within each run
+	entt::entity style{entt::null}; ///< CLayoutCharacterStyle entity to apply
+};
+
+/**
  * @brief Visual map for a story paragraph style - data only. Speaks `rig.layout.paragraph_style`.
  */
 struct CLayoutParagraphStyle {
@@ -176,6 +186,7 @@ struct CLayoutParagraphStyle {
 	bool baselineGridFirstLineOnly = false;
 	entt::entity paint{entt::null};
 	glm::vec4 rgba{0.f, 0.f, 0.f, 1.f}; ///< host convenience when paint absent
+	std::vector<SGrepRule> grepRules;	///< GREP styles; a style defining any replaces inherited
 
 	std::vector<sProp> GetProperties() {
 		static const char* const kAlign[] = {"Left", "Center", "Right", "Justify"};

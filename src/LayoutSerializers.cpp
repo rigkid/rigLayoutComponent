@@ -184,6 +184,18 @@ bool serializeParagraphStyle(entt::registry& reg, entt::entity e, ordered_json& 
 	if (s.baselineGridFirstLineOnly) {
 		j["baselineGridFirstLineOnly"] = true;
 	}
+	if (!s.grepRules.empty()) {
+		auto rules = ordered_json::array();
+		for (const auto& r : s.grepRules) {
+			ordered_json rule;
+			rule["pattern"] = r.pattern;
+			if (r.style != entt::null) {
+				rule["characterStyle"] = entityIdString(r.style);
+			}
+			rules.push_back(std::move(rule));
+		}
+		j["grepStyles"] = std::move(rules);
+	}
 	return true;
 }
 
@@ -240,6 +252,21 @@ bool deserializeParagraphStyle(entt::registry& reg, entt::entity e, const ordere
 	} else {
 		s.alignment = 0;
 	}
+	if (j.contains("grepStyles") && j["grepStyles"].is_array()) {
+		for (const auto& rule : j["grepStyles"]) {
+			ecs::SGrepRule r;
+			r.pattern = rule.value("pattern", std::string());
+			if (r.pattern.empty()) {
+				continue;
+			}
+			if (rule.contains("characterStyle") && rule["characterStyle"].is_string()) {
+				r.style = parseEntityRef(e, "grepStyle",
+										 rule["characterStyle"].get<std::string>(),
+										 s.grepRules.size());
+			}
+			s.grepRules.push_back(std::move(r));
+		}
+	}
 	reg.emplace_or_replace<ecs::CLayoutParagraphStyle>(e, std::move(s));
 	return true;
 }
@@ -272,7 +299,7 @@ bool serializeCharacterStyle(entt::registry& reg, entt::entity e, ordered_json& 
 		j["baselineShift"] = s.baselineShift;
 	}
 	if (s.caseOption != 0) {
-		static const char* const kCase[] = {"none", "upper", "lower", "smallCaps"};
+		static const char* const kCase[] = {"none", "upper", "lower", "small-caps"};
 		if (s.caseOption >= 0 && s.caseOption < 4) {
 			j["case"] = kCase[s.caseOption];
 		}
@@ -306,7 +333,7 @@ bool deserializeCharacterStyle(entt::registry& reg, entt::entity e, const ordere
 		s.caseOption = 1;
 	} else if (cs == "lower") {
 		s.caseOption = 2;
-	} else if (cs == "smallCaps") {
+	} else if (cs == "small-caps" || cs == "smallCaps") { // legacy camel accepted
 		s.caseOption = 3;
 	} else {
 		s.caseOption = 0;
@@ -590,6 +617,9 @@ void remapViaEntityIdMap(entt::registry& reg, const EntityIdMap& idMap) {
 		mapOne(s.basedOn);
 		mapOne(s.font);
 		mapOne(s.paint);
+		for (auto& r : s.grepRules) {
+			mapOne(r.style);
+		}
 	}
 	for (auto entity : reg.view<ecs::CLayoutCharacterStyle>()) {
 		auto& s = reg.get<ecs::CLayoutCharacterStyle>(entity);
@@ -701,6 +731,11 @@ void resolveContractRefs(entt::registry& reg,
 			auto& frames = reg.get<ecs::CLayoutFrameChain>(ref.owner).frames;
 			if (ref.index < frames.size()) {
 				frames[ref.index] = target;
+			}
+		} else if (ref.field == "grepStyle" && reg.all_of<ecs::CLayoutParagraphStyle>(ref.owner)) {
+			auto& rules = reg.get<ecs::CLayoutParagraphStyle>(ref.owner).grepRules;
+			if (ref.index < rules.size()) {
+				rules[ref.index].style = target;
 			}
 		} else if (ref.field == "layer" && reg.all_of<ecs::CLayerRef>(ref.owner)) {
 			reg.get<ecs::CLayerRef>(ref.owner).layer = target;

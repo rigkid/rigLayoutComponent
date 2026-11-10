@@ -1,7 +1,7 @@
 #include "LayoutLayers.h"
 
 #include "ecs/MEcs.h"
-#include "ecs/components/CGuide.h"
+#include "CGuide.h"
 #include "CLayer.h"
 #include "CLayout.h"
 #include "CLine.h"

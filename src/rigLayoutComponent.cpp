@@ -1,11 +1,9 @@
 #include "rigLayoutComponent.h"
 
 #include "CLayout.h"
-#include "LayoutSerializers.h"
 #include "core/RigKitEngine.h"
 #include "core/pack/PackRegistry.h"
 #include "ecs/MEcs.h"
-#include "rigProject.h"
 
 #include <memory>
 #include <spdlog/spdlog.h>
@@ -44,10 +42,8 @@ void rigLayoutComponent::setup() {
 	ecs->registerComponent<ecs::CLayoutAppliedObjectStyle>("LayoutAppliedObjectStyle", true);
 	ecs->registerComponent<ecs::CLink>("Link", true);
 
-	if (auto* doc = getPack<rigProject>("rigProject")) {
-		layout::registerSerializers(doc->serializer().registry());
-	}
-	spdlog::info("[rigLayoutComponent] registered layout PODs + codecs");
+	// .rig codecs for these PODs are filed by rigLayout (the code pack).
+	spdlog::info("[rigLayoutComponent] registered layout PODs");
 }
 
 } // namespace rigkit

@@ -156,6 +156,17 @@ struct SGrepRule {
 };
 
 /**
+ * @brief One tab stop on a paragraph style. Position is page units.
+ * @details Alignment: 0 left, 1 center, 2 right, 3 decimal (`alignOn`).
+ */
+struct STabStop {
+	float position = 0.f;
+	int alignment = 0;
+	std::string alignOn = ".";
+	std::string leader;
+};
+
+/**
  * @brief Visual map for a story paragraph style - data only. Speaks `rig.layout.paragraph_style`.
  */
 struct CLayoutParagraphStyle {
@@ -187,6 +198,8 @@ struct CLayoutParagraphStyle {
 	entt::entity paint{entt::null};
 	glm::vec4 rgba{0.f, 0.f, 0.f, 1.f}; ///< host convenience when paint absent
 	std::vector<SGrepRule> grepRules;	///< GREP styles; a style defining any replaces inherited
+	std::vector<STabStop> tabStops;
+	std::string importedId; ///< Importer identity (IDML Self). `name` stays the panel label.
 
 	std::vector<sProp> GetProperties() {
 		static const char* const kAlign[] = {"Left", "Center", "Right", "Justify"};
@@ -230,6 +243,9 @@ struct CLayoutCharacterStyle {
 	int kerningMode = 1; ///< 0 off, 1 metrics
 	float baselineShift = 0.f;
 	int caseOption = 0; ///< 0 none, 1 upper, 2 lower, 3 small caps
+	bool underline = false;
+	bool strikeThrough = false;
+	std::string importedId; ///< Importer identity (IDML Self). `name` stays the panel label.
 
 	std::vector<sProp> GetProperties() {
 		static const char* const kKern[] = {"Off", "Metrics"};
@@ -242,7 +258,9 @@ struct CLayoutCharacterStyle {
 				{5, "Kerning", EPT_ENUM, &kerningMode, kKern, 2},
 				{6, "Baseline Shift", EPT_FLOAT, &baselineShift},
 				{7, "Case", EPT_ENUM, &caseOption, kCase, 4},
-				{8, "Color", EPT_COLOR, &rgba.x}};
+				{8, "Color", EPT_COLOR, &rgba.x},
+				{9, "Underline", EPT_BOOL, &underline},
+				{10, "Strikethrough", EPT_BOOL, &strikeThrough}};
 	}
 };
 
@@ -254,8 +272,13 @@ struct CLayoutFrameChain {
 	std::vector<entt::entity> frames;
 	entt::entity master{entt::null};
 	bool overset = false;
+	/// Authored frames only: text that outruns the last frame stays overset and the
+	/// host adds no pages (a fixed layout such as an IDML cover). Default off.
+	bool fixed = false;
 
-	std::vector<sProp> GetProperties() { return {{0, "Overset", EPT_BOOL, &overset}}; }
+	std::vector<sProp> GetProperties() {
+		return {{0, "Overset", EPT_BOOL, &overset}, {1, "Fixed", EPT_BOOL, &fixed}};
+	}
 };
 
 /**
@@ -279,6 +302,84 @@ struct CLayoutTableStyle {
 				{2, "Cell Inset", EPT_FLOAT, &cellInset},
 				{3, "Cell Size", EPT_FLOAT, &cellSize},
 				{4, "Cell Leading", EPT_FLOAT, &cellLeading}};
+	}
+};
+
+/**
+ * @brief Named frame appearance the PDF writer can emit. Speaks `rig.layout.object_style`.
+ * @details Fill and stroke are RGB. Stroke weight, dash, cap, and join are points.
+ * Overprint maps to PDF ExtGState `op` / `OP`. Opacity, corner radius, shadows,
+ * glows, feathers, and blend modes are absent: the PDF writer does not emit them.
+ */
+struct CLayoutObjectStyle {
+	std::string name;
+	bool fillOn = false;
+	float fillR = 1.f;
+	float fillG = 1.f;
+	float fillB = 1.f;
+	bool fillOverprint = false;
+	bool strokeOn = true;
+	float strokeR = 0.f;
+	float strokeG = 0.f;
+	float strokeB = 0.f;
+	bool strokeOverprint = false;
+	float strokePt = 1.f;
+	int strokeCap = 0;  ///< 0 butt, 1 square, 2 round
+	int strokeJoin = 0; ///< 0 miter, 1 bevel, 2 round
+	float dashPt = 0.f; ///< 0 = solid
+	float gapPt = 0.f;
+	float dashOffsetPt = 0.f;
+
+	std::vector<sProp> GetProperties() {
+		static const char* const kCap[] = {"Butt", "Square", "Round"};
+		static const char* const kJoin[] = {"Miter", "Bevel", "Round"};
+		return {{0, "Name", EPT_STRING, &name},
+				{1, "Fill", EPT_BOOL, &fillOn},
+				{2, "Fill R", EPT_FLOAT, &fillR},
+				{3, "Fill G", EPT_FLOAT, &fillG},
+				{4, "Fill B", EPT_FLOAT, &fillB},
+				{5, "Fill Overprint", EPT_BOOL, &fillOverprint},
+				{6, "Stroke", EPT_BOOL, &strokeOn},
+				{7, "Stroke R", EPT_FLOAT, &strokeR},
+				{8, "Stroke G", EPT_FLOAT, &strokeG},
+				{9, "Stroke B", EPT_FLOAT, &strokeB},
+				{10, "Stroke Overprint", EPT_BOOL, &strokeOverprint},
+				{11, "Stroke pt", EPT_FLOAT, &strokePt},
+				{12, "Cap", EPT_ENUM, &strokeCap, kCap, 3},
+				{13, "Join", EPT_ENUM, &strokeJoin, kJoin, 3},
+				{14, "Dash pt", EPT_FLOAT, &dashPt},
+				{15, "Gap pt", EPT_FLOAT, &gapPt},
+				{16, "Dash Offset pt", EPT_FLOAT, &dashOffsetPt}};
+	}
+};
+
+/**
+ * @brief Object style on a frame, path, ellipse, or line. Speaks `rig.layout.applied_object_style`.
+ * @details `fillPaint` / `strokePaint` are bake caches (CColor) used when overprint is on.
+ */
+struct CLayoutAppliedObjectStyle {
+	entt::entity style{entt::null};
+	entt::entity fillPaint{entt::null};
+	entt::entity strokePaint{entt::null};
+
+	std::vector<sProp> GetProperties() { return {}; }
+};
+
+/**
+ * @brief Declared file for a placed graphic. Speaks `rig.layout.link`.
+ * @details `uri` is what the document named (often a `file:` path from another
+ * machine). `expected` is where Relay looks (`Links/` beside the IDML).
+ * `CAssetRef.path` is the file we actually opened, or `expected` when missing.
+ */
+struct CLink {
+	std::string name;
+	std::string uri;
+	std::string expected;
+
+	std::vector<sProp> GetProperties() {
+		return {{0, "Name", EPT_STRING, &name},
+				{1, "URI", EPT_STRING, &uri},
+				{2, "Expected", EPT_STRING, &expected}};
 	}
 };
 

@@ -40,6 +40,9 @@ void rigLayoutComponent::setup() {
 	ecs->registerComponent<ecs::CLayoutCharacterStyle>("LayoutCharacterStyle", true);
 	ecs->registerComponent<ecs::CLayoutFrameChain>("LayoutFrameChain", true);
 	ecs->registerComponent<ecs::CLayoutTableStyle>("LayoutTableStyle", true);
+	ecs->registerComponent<ecs::CLayoutObjectStyle>("LayoutObjectStyle", true);
+	ecs->registerComponent<ecs::CLayoutAppliedObjectStyle>("LayoutAppliedObjectStyle", true);
+	ecs->registerComponent<ecs::CLink>("Link", true);
 
 	if (auto* doc = getPack<rigProject>("rigProject")) {
 		layout::registerSerializers(doc->serializer().registry());

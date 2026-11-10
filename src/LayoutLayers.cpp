@@ -5,6 +5,7 @@
 #include "CLayer.h"
 #include "CLayout.h"
 #include "CLine.h"
+#include "CPath.h"
 #include "CRectangle.h"
 #include "CRelationship.h"
 #include "CText.h"
@@ -163,7 +164,8 @@ bool onPage(MEcs& ecs, entt::entity e, entt::entity page) {
 bool isPageLayerItem(MEcs& ecs, entt::entity e) {
 	return ecs.hasComponent<ecs::CRectangle>(e) ||
 		   (ecs.hasComponent<ecs::CText>(e) && ecs.hasComponent<ecs::CTransform>(e)) ||
-		   ecs.hasComponent<ecs::CLine>(e) || ecs.hasComponent<ecs::CGuide>(e);
+		   ecs.hasComponent<ecs::CLine>(e) || ecs.hasComponent<ecs::CGuide>(e) ||
+		   ecs.hasComponent<ecs::CPath>(e);
 }
 
 bool layerVisible(MEcs& ecs, entt::entity e) {
@@ -234,6 +236,9 @@ void ensurePageLayers(MEcs& ecs, entt::entity page, entt::entity documentLayer) 
 		consider(e);
 	}
 	for (auto e : ecs.view<ecs::CRectangle>()) {
+		consider(e);
+	}
+	for (auto e : ecs.view<ecs::CPath>()) {
 		consider(e);
 	}
 	for (auto e : ecs.view<ecs::CText, ecs::CTransform>()) {

@@ -45,6 +45,25 @@ struct CLayoutFacing {
 };
 
 /**
+ * @brief Document-wide master chrome preferences - data only. Speaks `rig.layout.chrome`.
+ * @details Compose on the project entity. Page size and margins stay on `CPage`; facing stays on
+ * `CLayoutFacing`. Hosts stamp running head, folio, and trim outline onto masters from these.
+ */
+struct CLayoutChrome {
+	bool runningHead = false;
+	std::string runningHeader;
+	bool pageNumbers = true;
+	bool pageOutline = true;
+
+	std::vector<sProp> GetProperties() {
+		return {{0, "Running Head", EPT_BOOL, &runningHead},
+				{1, "Running Header", EPT_STRING, &runningHeader},
+				{2, "Page Numbers", EPT_BOOL, &pageNumbers},
+				{3, "Page Outline", EPT_BOOL, &pageOutline}};
+	}
+};
+
+/**
  * @brief Named document layer - data only. Speaks `rig.layout.layer`.
  * @details InDesign-style: one stack for the whole document. Page items
  * point here via `CLayerRef`. Per-item `CLayer` remains the z-order /

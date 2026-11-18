@@ -29,6 +29,7 @@ void rigLayoutComponent::setup() {
 	ecs->registerComponent<ecs::CLayoutMaster>("LayoutMaster", true);
 	ecs->registerComponent<ecs::CLayoutAppliedMaster>("LayoutAppliedMaster", true);
 	ecs->registerComponent<ecs::CLayoutFacing>("LayoutFacing", true);
+	ecs->registerComponent<ecs::CLayoutChrome>("LayoutChrome", true);
 	ecs->registerComponent<ecs::CDocumentLayer>("DocumentLayer", true);
 	ecs->registerComponent<ecs::CLayerRef>("LayerRef", true);
 	ecs->registerComponent<ecs::CLayoutGrid>("LayoutGrid", true);

@@ -66,6 +66,18 @@ int documentLayerOrderOf(MEcs& ecs, entt::entity e);
 /** @brief Point @p e at @p layer (falls back to the default user layer). */
 void assignDocumentLayer(MEcs& ecs, entt::entity e, entt::entity layer);
 
+/** @brief Add @p tag to @p e's CTags (creates the component when missing). */
+void tagEntity(MEcs& ecs, entt::entity e, const std::string& tag);
+
+/** @brief True when @p e carries @p tag on CTags. */
+bool entityHasTag(MEcs& ecs, entt::entity e, const std::string& tag);
+
+/**
+ * @brief True when the document layer of @p item carries any of @p tags.
+ * @details Unassigned items are not omitted.
+ */
+bool documentLayerHasAnyTag(MEcs& ecs, entt::entity item, const std::vector<std::string>& tags);
+
 /** @brief True when @p e is parented to @p page. */
 bool onPage(MEcs& ecs, entt::entity e, entt::entity page);
 

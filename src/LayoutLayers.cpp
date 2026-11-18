@@ -8,6 +8,7 @@
 #include "CPath.h"
 #include "CRectangle.h"
 #include "CRelationship.h"
+#include "CTags.h"
 #include "CText.h"
 #include "CTransform.h"
 
@@ -154,6 +155,41 @@ void assignDocumentLayer(MEcs& ecs, entt::entity e, entt::entity layer) {
 	} else {
 		ecs.addComponent(e, ecs::CLayerRef{layer});
 	}
+}
+
+void tagEntity(MEcs& ecs, entt::entity e, const std::string& tag) {
+	if (e == entt::null || tag.empty()) {
+		return;
+	}
+	if (ecs.hasComponent<ecs::CTags>(e)) {
+		ecs.getComponent<ecs::CTags>(e).add(tag);
+	} else {
+		ecs::CTags t;
+		t.add(tag);
+		ecs.addComponent(e, std::move(t));
+	}
+}
+
+bool entityHasTag(MEcs& ecs, entt::entity e, const std::string& tag) {
+	return e != entt::null && ecs.hasComponent<ecs::CTags>(e) &&
+		   ecs.getComponent<ecs::CTags>(e).has(tag);
+}
+
+bool documentLayerHasAnyTag(MEcs& ecs, entt::entity item, const std::vector<std::string>& tags) {
+	if (tags.empty()) {
+		return false;
+	}
+	const auto layer = itemDocumentLayer(ecs, item);
+	if (layer == entt::null || !ecs.hasComponent<ecs::CTags>(layer)) {
+		return false;
+	}
+	const auto& layerTags = ecs.getComponent<ecs::CTags>(layer);
+	for (const auto& tag : tags) {
+		if (layerTags.has(tag)) {
+			return true;
+		}
+	}
+	return false;
 }
 
 bool onPage(MEcs& ecs, entt::entity e, entt::entity page) {

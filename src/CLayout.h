@@ -12,13 +12,17 @@ namespace ecs {
 
 /**
  * @brief Master page marker - data only. Speaks `rig.layout.master`.
+ * @details Interior: left / right / single. Cover panels: back / spine / front /
+ * flap / bind (matched by panel role when applying to a cover spread).
  */
 struct CLayoutMaster {
-	int side = 2; ///< 0 = left, 1 = right, 2 = single
+	/// 0 left, 1 right, 2 single, 3 back, 4 spine, 5 front, 6 flap, 7 bind
+	int side = 2;
 
 	std::vector<sProp> GetProperties() {
-		static const char* const kSide[] = {"Left", "Right", "Single"};
-		return {{0, "Side", EPT_ENUM, &side, kSide, 3}};
+		static const char* const kSide[] = {"Left",  "Right", "Single", "Back",
+											"Spine", "Front", "Flap",	"Bind"};
+		return {{0, "Side", EPT_ENUM, &side, kSide, 8}};
 	}
 };
 
@@ -33,14 +37,26 @@ struct CLayoutAppliedMaster {
 
 /**
  * @brief Facing-pages preference - data only. Speaks `rig.layout.facing`.
+ * @details @c allPagesSpread groups every document page into one N-leaf spread
+ * (cover wraps). Default pairing follows @c startSide (recto = first page alone,
+ * then pairs; verso = pairs from the first page). Locked longer runs use
+ * `CPage::keepWithNext`.
  */
 struct CLayoutFacing {
 	bool enabled = true;
 	int binding = 0; ///< 0 = left, 1 = right
+	/// When true with facing on, all document pages form one spread (gatefold / cover).
+	bool allPagesSpread = false;
+	/// 1 = recto (default), 2 = verso. 0 treated as recto.
+	int startSide = 1;
 
 	std::vector<sProp> GetProperties() {
 		static const char* const kBind[] = {"Left", "Right"};
-		return {{0, "Enabled", EPT_BOOL, &enabled}, {1, "Binding", EPT_ENUM, &binding, kBind, 2}};
+		static const char* const kSide[] = {"Recto", "Recto", "Verso"};
+		return {{0, "Enabled", EPT_BOOL, &enabled},
+				{1, "Binding", EPT_ENUM, &binding, kBind, 2},
+				{2, "All Pages Spread", EPT_BOOL, &allPagesSpread},
+				{3, "Start On", EPT_ENUM, &startSide, kSide, 3}};
 	}
 };
 

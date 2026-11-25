@@ -20,7 +20,7 @@ struct CLayoutMaster {
 	int side = 2;
 
 	std::vector<sProp> GetProperties() {
-		static const char* const kSide[] = {"Left",  "Right", "Single", "Back",
+		static const char* const kSide[] = {"Left",	 "Right", "Single", "Back",
 											"Spine", "Front", "Flap",	"Bind"};
 		return {{0, "Side", EPT_ENUM, &side, kSide, 8}};
 	}
@@ -326,8 +326,8 @@ struct CLayoutTableStyle {
 	entt::entity headerFill{entt::null};	///< Paint entity for the header row band
 	entt::entity rowStripeFill{entt::null}; ///< Paint entity for the body row stripe
 	float cellInset = 4.f;
-	float cellSize = 8.75f;	  ///< Cell type size (pt)
-	float cellLeading = 13.f; ///< Cell line height (pt)
+	float cellSize = 8.75f;				///< Cell type size (pt)
+	float cellLeading = 13.f;			///< Cell line height (pt)
 	entt::entity cellInk{entt::null};	///< Paint entity (CColor) for body cell text
 	entt::entity headerInk{entt::null}; ///< Paint entity for header row text
 
@@ -359,7 +359,7 @@ struct CLayoutObjectStyle {
 	float strokeB = 0.f;
 	bool strokeOverprint = false;
 	float strokePt = 1.f;
-	int strokeCap = 0;  ///< 0 butt, 1 square, 2 round
+	int strokeCap = 0;	///< 0 butt, 1 square, 2 round
 	int strokeJoin = 0; ///< 0 miter, 1 bevel, 2 round
 	float dashPt = 0.f; ///< 0 = solid
 	float gapPt = 0.f;

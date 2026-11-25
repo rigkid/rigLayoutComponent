@@ -89,16 +89,15 @@ jobs:
             libgl1-mesa-dev \
             libwayland-dev libwayland-bin libxkbcommon-dev
 
-      - name: Configure host with pack
+      - name: Configure pack library
         working-directory: host
         run: >
-          cmake -S .
-          -B build
+          cmake -S "packs/${PACK}/tools/ci"
+          -B "packs/${PACK}/tools/ci/build"
           -G Ninja
           -DCMAKE_BUILD_TYPE=Release
-          -DRIGKIT_PACKS=rigLayoutComponent
 
       - name: Build pack library
         working-directory: host
-        run: cmake --build build --target rigLayoutComponent
+        run: cmake --build "packs/${PACK}/tools/ci/build" --target rigLayoutComponent
 

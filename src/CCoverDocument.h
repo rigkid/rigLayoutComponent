@@ -43,20 +43,13 @@ struct CCoverDocument {
 
 	std::vector<sProp> GetProperties() {
 		static const char* const kUnit[] = {"mm", "in", "pt"};
-		return {{0, "Unit", EPT_ENUM, &unit, kUnit, 3},
-				{1, "Width", EPT_FLOAT, &width},
-				{2, "Height", EPT_FLOAT, &height},
-				{3, "Spine", EPT_FLOAT, &spine},
-				{4, "Bleed", EPT_FLOAT, &bleed},
-				{5, "Hinge", EPT_FLOAT, &hinge},
-				{6, "Wrap", EPT_FLOAT, &wrap},
-				{7, "Flap or Bind", EPT_FLOAT, &flapOrBind},
-				{8, "Flap", EPT_FLOAT, &flap},
-				{9, "Fold", EPT_FLOAT, &fold},
-				{10, "Safety", EPT_FLOAT, &safety},
-				{11, "Finish", EPT_STRING, &finish},
-				{12, "Profile", EPT_STRING, &profile},
-				{13, "ISBN", EPT_STRING, &isbn}};
+		return {{0, "Unit", EPT_ENUM, &unit, kUnit, 3}, {1, "Width", EPT_FLOAT, &width},
+				{2, "Height", EPT_FLOAT, &height},		{3, "Spine", EPT_FLOAT, &spine},
+				{4, "Bleed", EPT_FLOAT, &bleed},		{5, "Hinge", EPT_FLOAT, &hinge},
+				{6, "Wrap", EPT_FLOAT, &wrap},			{7, "Flap or Bind", EPT_FLOAT, &flapOrBind},
+				{8, "Flap", EPT_FLOAT, &flap},			{9, "Fold", EPT_FLOAT, &fold},
+				{10, "Safety", EPT_FLOAT, &safety},		{11, "Finish", EPT_STRING, &finish},
+				{12, "Profile", EPT_STRING, &profile},	{13, "ISBN", EPT_STRING, &isbn}};
 	}
 };
 

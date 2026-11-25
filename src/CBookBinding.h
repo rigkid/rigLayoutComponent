@@ -15,12 +15,7 @@ namespace rigkit {
 namespace ecs {
 
 /** @brief Binding form. Order matches the RigWorks enum literals. */
-enum class BookBindingForm : int {
-	Paperback = 0,
-	Case = 1,
-	Jacket = 2,
-	Saddle = 3
-};
+enum class BookBindingForm : int { Paperback = 0, Case = 1, Jacket = 2, Saddle = 3 };
 
 /** @brief Unit for caliper, board, and hinge measures on this component. */
 enum class BookCaliperUnit : int { Mm = 0, In = 1 };

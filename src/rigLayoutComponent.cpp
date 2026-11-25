@@ -1,12 +1,12 @@
 #include "rigLayoutComponent.h"
 
+#include "core/RigKitEngine.h"
+#include "core/pack/PackRegistry.h"
+#include "ecs/MEcs.h"
 #include "CBookBinding.h"
 #include "CBookPublication.h"
 #include "CCoverDocument.h"
 #include "CLayout.h"
-#include "core/RigKitEngine.h"
-#include "core/pack/PackRegistry.h"
-#include "ecs/MEcs.h"
 
 #include <memory>
 #include <spdlog/spdlog.h>

@@ -1,5 +1,8 @@
 #include "rigLayoutComponent.h"
 
+#include "CBookBinding.h"
+#include "CBookPublication.h"
+#include "CCoverDocument.h"
 #include "CLayout.h"
 #include "core/RigKitEngine.h"
 #include "core/pack/PackRegistry.h"
@@ -42,6 +45,9 @@ void rigLayoutComponent::setup() {
 	ecs->registerComponent<ecs::CLayoutObjectStyle>("LayoutObjectStyle", true);
 	ecs->registerComponent<ecs::CLayoutAppliedObjectStyle>("LayoutAppliedObjectStyle", true);
 	ecs->registerComponent<ecs::CLink>("Link", true);
+	ecs->registerComponent<ecs::CBookBinding>("BookBinding", true);
+	ecs->registerComponent<ecs::CBookPublication>("BookPublication", true);
+	ecs->registerComponent<ecs::CCoverDocument>("CoverDocument", true);
 
 	// .rig codecs for these PODs are filed by rigLayout (the code pack).
 	spdlog::info("[rigLayoutComponent] registered layout PODs");

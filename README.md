@@ -1,6 +1,6 @@
 # rigLayoutComponent
 
-Data pack for print layout - masters, facing pages, visual style maps over `rig.story.*`, and frame chains.
+Data pack for print layout: masters, facing pages, visual style maps over `rig.story.*`, frame chains, and book binding (`CBookBinding`, `CBookPublication`).
 
 ## Style
 

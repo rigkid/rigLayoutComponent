@@ -6,6 +6,9 @@ add_library(${PACK_NAME} STATIC
 	src/rigLayoutComponent.h
 	src/LayoutLayers.cpp
 	src/LayoutLayers.h
+	src/CBookBinding.h
+	src/CBookPublication.h
+	src/CCoverDocument.h
 )
 target_link_libraries(${PACK_NAME} PUBLIC rigkit)
 if(TARGET rigComponent)

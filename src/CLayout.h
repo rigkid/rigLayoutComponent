@@ -223,6 +223,8 @@ struct CLayoutParagraphStyle {
 	float wordSpacingMax = 133.f;
 	float letterSpacingMin = 0.f;
 	float letterSpacingMax = 0.f;
+	/// Hanging punctuation. Fulfillment (story flow leaves this to the host).
+	bool opticalMargin = false;
 	int lastLineAlignment = 0; ///< 0 left, 1 center, 2 right, 3 justify
 	int keepFirstLines = 2;	   ///< min lines left before a frame/page break (orphans; 0 = off)
 	int keepLastLines = 2;	   ///< min lines carried past a frame/page break (widows; 0 = off)
@@ -257,7 +259,10 @@ struct CLayoutParagraphStyle {
 				{16, "Keep First Lines", EPT_INT, &keepFirstLines},
 				{17, "Keep Last Lines", EPT_INT, &keepLastLines},
 				{18, "Keep Last Words", EPT_INT, &keepLastWords},
-				{19, "Hyphenate", EPT_BOOL, &hyphenate}};
+				{19, "Hyphenate", EPT_BOOL, &hyphenate},
+				{20, "Optical Margin", EPT_BOOL, &opticalMargin},
+				{21, "Letter Space Min", EPT_FLOAT, &letterSpacingMin},
+				{22, "Letter Space Max", EPT_FLOAT, &letterSpacingMax}};
 	}
 };
 

@@ -1,6 +1,7 @@
 #include "LayoutLayers.h"
 
 #include "ecs/MEcs.h"
+#include "CEllipse.h"
 #include "CGuide.h"
 #include "CLayer.h"
 #include "CLayout.h"
@@ -198,7 +199,7 @@ bool onPage(MEcs& ecs, entt::entity e, entt::entity page) {
 }
 
 bool isPageLayerItem(MEcs& ecs, entt::entity e) {
-	return ecs.hasComponent<ecs::CRectangle>(e) ||
+	return ecs.hasComponent<ecs::CRectangle>(e) || ecs.hasComponent<ecs::CEllipse>(e) ||
 		   (ecs.hasComponent<ecs::CText>(e) && ecs.hasComponent<ecs::CTransform>(e)) ||
 		   ecs.hasComponent<ecs::CLine>(e) || ecs.hasComponent<ecs::CGuide>(e) ||
 		   ecs.hasComponent<ecs::CPath>(e);
@@ -258,11 +259,19 @@ void ensurePageLayers(MEcs& ecs, entt::entity page, entt::entity documentLayer) 
 		documentLayer = defaultUserLayer(ecs);
 	}
 	auto consider = [&](entt::entity e) {
-		if (ecs.hasComponent<ecs::CLayer>(e) && ecs.hasComponent<ecs::CLayerRef>(e)) {
-			return; // already dressed - the per-frame path stays read-only
+		if (!onPage(ecs, e, page) || !isPageLayerItem(ecs, e)) {
+			return;
 		}
-		if (onPage(ecs, e, page) && isPageLayerItem(ecs, e)) {
-			attachItemToPageLayer(ecs, e, page, documentLayer);
+		// Cover Guides (and any host-assigned layer) already carry CLayerRef.
+		// Only fill a missing CLayer — never reassign the document layer, or
+		// POD omit-by-tag (guide / proof) would silently fail.
+		if (!ecs.hasComponent<ecs::CLayer>(e)) {
+			ecs::CLayer layer;
+			layer.order = nextPageLayerOrder(ecs, page);
+			ecs.addComponent(e, layer);
+		}
+		if (!ecs.hasComponent<ecs::CLayerRef>(e)) {
+			assignDocumentLayer(ecs, e, documentLayer);
 		}
 	};
 	for (auto e : ecs.view<ecs::CGuide>()) {
@@ -272,6 +281,9 @@ void ensurePageLayers(MEcs& ecs, entt::entity page, entt::entity documentLayer) 
 		consider(e);
 	}
 	for (auto e : ecs.view<ecs::CRectangle>()) {
+		consider(e);
+	}
+	for (auto e : ecs.view<ecs::CEllipse>()) {
 		consider(e);
 	}
 	for (auto e : ecs.view<ecs::CPath>()) {

@@ -39,6 +39,7 @@ void rigLayoutComponent::setup() {
 	ecs->registerComponent<ecs::CLayoutSection>("LayoutSection", true);
 	ecs->registerComponent<ecs::CTextFrame>("TextFrame", true);
 	ecs->registerComponent<ecs::CLayoutParagraphStyle>("LayoutParagraphStyle", true);
+	ecs->registerComponent<ecs::CParagraphOverride>("ParagraphOverride", true);
 	ecs->registerComponent<ecs::CLayoutCharacterStyle>("LayoutCharacterStyle", true);
 	ecs->registerComponent<ecs::CLayoutFrameChain>("LayoutFrameChain", true);
 	ecs->registerComponent<ecs::CLayoutTableStyle>("LayoutTableStyle", true);

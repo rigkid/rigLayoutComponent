@@ -1,6 +1,7 @@
 #pragma once
 
 #include <glm/glm.hpp>
+#include <cstdint>
 #include <entt/entt.hpp>
 #include <string>
 #include <vector>
@@ -264,6 +265,56 @@ struct CLayoutParagraphStyle {
 				{21, "Letter Space Min", EPT_FLOAT, &letterSpacingMin},
 				{22, "Letter Space Max", EPT_FLOAT, &letterSpacingMax}};
 	}
+};
+
+/**
+ * @brief Local paragraph formatting that differs from the applied style.
+ * @details Lives on the same entity as `CStoryParagraph`. `mask` names which
+ * fields replace the resolved style at compose time. Fulfillment: the story
+ * still only stores which style it uses.
+ */
+struct CParagraphOverride {
+	static constexpr bool kNoProperties = true;
+	static constexpr uint32_t Font = 1u << 0;
+	static constexpr uint32_t FontSize = 1u << 1;
+	static constexpr uint32_t Leading = 1u << 2;
+	static constexpr uint32_t Alignment = 1u << 3;
+	static constexpr uint32_t SpaceBefore = 1u << 4;
+	static constexpr uint32_t SpaceAfter = 1u << 5;
+	static constexpr uint32_t FirstIndent = 1u << 6;
+	static constexpr uint32_t LeftIndent = 1u << 7;
+	static constexpr uint32_t RightIndent = 1u << 8;
+	static constexpr uint32_t Tracking = 1u << 9;
+	static constexpr uint32_t WordSpacing = 1u << 10;
+	static constexpr uint32_t LetterSpacing = 1u << 11;
+	static constexpr uint32_t OpticalMargin = 1u << 12;
+	static constexpr uint32_t LastLine = 1u << 13;
+	static constexpr uint32_t BaselineGrid = 1u << 14;
+	static constexpr uint32_t Color = 1u << 15;
+	static constexpr uint32_t Tabs = 1u << 16;
+
+	uint32_t mask = 0;
+	entt::entity font{entt::null};
+	float fontSize = 10.f;
+	float leading = 13.f;
+	int alignment = 0;
+	float spaceBefore = 0.f;
+	float spaceAfter = 0.f;
+	float firstLineIndent = 0.f;
+	float leftIndent = 0.f;
+	float rightIndent = 0.f;
+	float tracking = 0.f;
+	float wordSpacingMin = 80.f;
+	float wordSpacingDesired = 100.f;
+	float wordSpacingMax = 133.f;
+	float letterSpacingMin = 0.f;
+	float letterSpacingMax = 0.f;
+	bool opticalMargin = false;
+	int lastLineAlignment = 0;
+	bool alignToBaselineGrid = false;
+	bool baselineGridFirstLineOnly = false;
+	glm::vec4 rgba{0.f, 0.f, 0.f, 1.f};
+	std::vector<STabStop> tabStops;
 };
 
 /**

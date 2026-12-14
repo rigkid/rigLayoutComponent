@@ -36,6 +36,7 @@ void rigLayoutComponent::setup() {
 	ecs->registerComponent<ecs::CDocumentLayer>("DocumentLayer", true);
 	ecs->registerComponent<ecs::CLayerRef>("LayerRef", true);
 	ecs->registerComponent<ecs::CLayoutGrid>("LayoutGrid", true);
+	ecs->registerComponent<ecs::CLayoutConditions>("LayoutConditions", true);
 	ecs->registerComponent<ecs::CLayoutSection>("LayoutSection", true);
 	ecs->registerComponent<ecs::CTextFrame>("TextFrame", true);
 	ecs->registerComponent<ecs::CLayoutParagraphStyle>("LayoutParagraphStyle", true);

@@ -115,6 +115,9 @@ struct CLayerRef {
 
 /**
  * @brief Document (or master) grid - data only. Speaks `rig.layout.grid`.
+ * @details Columns and gutters define a modular column grid. Optional @c rows /
+ * @c rowGutter add a modular row grid (1 = column-only, backwards-compatible).
+ * Lengths are points; hosts convert to the page unit at the edge.
  */
 struct CLayoutGrid {
 	bool baselineEnabled = true;
@@ -123,6 +126,8 @@ struct CLayoutGrid {
 	float baselineViewThreshold = 0.5f;
 	int columns = 1;
 	float gutter = 12.f;
+	int rows = 1;			 ///< 1 = column-only grid
+	float rowGutter = 12.f; ///< points, matching @c gutter
 
 	std::vector<sProp> GetProperties() {
 		return {{0, "Baseline", EPT_BOOL, &baselineEnabled},
@@ -130,7 +135,52 @@ struct CLayoutGrid {
 				{2, "Baseline Increment", EPT_FLOAT, &baselineIncrement},
 				{3, "View Threshold", EPT_FLOAT, &baselineViewThreshold},
 				{4, "Columns", EPT_INT, &columns},
-				{5, "Gutter", EPT_FLOAT, &gutter}};
+				{5, "Gutter", EPT_FLOAT, &gutter},
+				{6, "Rows", EPT_INT, &rows},
+				{7, "Row Gutter", EPT_FLOAT, &rowGutter}};
+	}
+};
+
+/**
+ * @brief One declarative layout rule. See `CLayoutConditions`.
+ * @details Kind and target are packed enums (kebab-case on the wire).
+ */
+struct SLayoutCondition {
+	/// 0 left-to-left, 1 right-to-right, 2 top-to-top, 3 bottom-to-bottom,
+	/// 4 center-x, 5 center-y, 6 fit-width, 7 fit-height, 8 fit-box,
+	/// 9 fit-grid-cell, 10 shrink-to-text-height, 11 float-top, 12 float-left,
+	/// 13 below-ref, 14 right-of-ref, 15 snap-top-to-baseline
+	int kind = 0;
+	/// 0 margin, 1 trim, 2 bleed, 3 grid-cell, 4 sibling
+	int target = 0;
+	entt::entity ref{entt::null};
+	int col = 0;
+	int row = 0;
+	int colSpan = 1;
+	int rowSpan = 1;
+	float offset = 0.f;
+	float minValue = 0.f;
+};
+
+/**
+ * @brief Declarative layout rules on a page item. Speaks `rig.layout.conditions`.
+ * @details Solved on demand or during compose - never every frame. Toggle
+ * @c enabled to freeze a hand-adjusted pose across later solves.
+ */
+struct CLayoutConditions {
+	bool enabled = true;
+	float padTop = 0.f;
+	float padRight = 0.f;
+	float padBottom = 0.f;
+	float padLeft = 0.f;
+	std::vector<SLayoutCondition> rules;
+
+	std::vector<sProp> GetProperties() {
+		return {{0, "Enabled", EPT_BOOL, &enabled},
+				{1, "Pad Top", EPT_FLOAT, &padTop},
+				{2, "Pad Right", EPT_FLOAT, &padRight},
+				{3, "Pad Bottom", EPT_FLOAT, &padBottom},
+				{4, "Pad Left", EPT_FLOAT, &padLeft}};
 	}
 };
 
